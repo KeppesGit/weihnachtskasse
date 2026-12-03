@@ -377,12 +377,12 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       </div>
     </div>
     <div id="tab-backup" hidden>
-      <p class="hint">Die Produkte und Einnahmen werden nur auf diesem Gerät gespeichert. Kopiere den Text unten und schick ihn dir z. B. per Nachricht, dann kannst du alles auf einem anderen Tablet wieder einfügen.</p>
+      <p class="hint">Produkte und Einnahmen werden nur auf diesem Gerät gespeichert. Kopiere den Text unten und schick ihn dir z. B. per Nachricht. Er dient als Sicherung und zum Übertragen der Produkte auf ein anderes Gerät.</p>
       <textarea id="bText" readonly></textarea>
       <div class="row-btns" style="margin:8px 0 18px"><button class="primary" id="bCopy">Text kopieren</button></div>
-      <label class="hint" for="bIn">Gesicherten Text hier einfügen:</label>
+      <label class="hint" for="bIn">Produkte von einem anderen Gerät übernehmen. Die Produkte auf diesem Gerät werden ersetzt. Verkäufe und Einnahmen auf diesem Gerät bleiben erhalten.</label>
       <textarea id="bIn" placeholder="Gesicherten Text einfügen …"></textarea>
-      <div class="row-btns" style="margin-top:8px"><button class="primary" id="bLoad">Einfügen und übernehmen</button></div>
+      <div class="row-btns" style="margin-top:8px"><button class="primary" id="bLoad">Produkte übernehmen</button></div>
     </div>
   </div>
 </div>
@@ -773,8 +773,19 @@ $('bLoad').addEventListener('click', () => {
   try {
     const s = JSON.parse($('bIn').value);
     if (!Array.isArray(s.products)) throw 0;
-    state = { products: s.products, sales: s.sales || [], settings: s.settings || {} }; cart = {};
-    save(); renderPList(); refresh(); $('bIn').value = ''; toast('Daten übernommen');
+    const b = $('bLoad');
+    if (!b.dataset.armed) {
+      b.dataset.armed = '1'; b.textContent = `${s.products.length} Produkte übernehmen? Nochmal tippen`;
+      setTimeout(() => { delete b.dataset.armed; b.textContent = 'Produkte übernehmen'; }, 4000);
+      return;
+    }
+    delete b.dataset.armed; b.textContent = 'Produkte übernehmen';
+    // Only products are taken over. Sales stay untouched; the PayPal name is copied only if this device has none.
+    state.products = s.products;
+    state.settings = state.settings || {};
+    if (!state.settings.paypal && s.settings && s.settings.paypal) state.settings.paypal = s.settings.paypal;
+    cart = {};
+    save(); renderPList(); refresh(); $('bIn').value = ''; toast('Produkte übernommen, Verkäufe sind geblieben');
   } catch (e) { toast('Der Text passt nicht. Bitte den ganzen gesicherten Text einfügen.'); }
 });
 
