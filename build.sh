@@ -14,5 +14,7 @@ mkdir -p app
   cat index.html
   printf '\n</body>\n</html>\n'
 } > app/index.html
+sed -i 's|https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js|qrcode.js|' app/index.html
+cp vendor/qrcode.js app/qrcode.js
 cp sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png app/
 echo "built app/"

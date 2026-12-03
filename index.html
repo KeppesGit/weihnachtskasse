@@ -163,7 +163,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .primary { padding: 12px 18px; border-radius: 12px; background: var(--pine); color: var(--pine-ink); font-weight: 800; }
 .hint { color: var(--muted); font-size: .95rem; line-height: 1.5; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.paymode { display: flex; gap: 8px; margin-bottom: 16px; }
+.paymode button { flex: 1; height: 56px; border-radius: 16px; background: var(--bg); font-family: var(--display); font-weight: 600; font-size: 1.25rem; }
+.paymode button[aria-pressed="true"] { background: var(--pine); color: var(--pine-ink); }
+.pp { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; margin-bottom: 12px; }
+.pp .qr { width: 260px; max-width: 100%; aspect-ratio: 1; background: #ffffff; border-radius: 16px; padding: 12px; box-sizing: border-box; display: grid; place-items: center; }
+.pp .qr svg, .pp .qr img { width: 100%; height: 100%; }
+.pp ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 10px; font-size: 1.1rem; line-height: 1.4; }
+.pp .amount { font-family: var(--display); font-weight: 700; font-size: 2.4rem; color: var(--pine); }
+.pp .link { color: var(--muted); font-weight: 700; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--gold-soft); font-size: .8rem; font-weight: 800; margin-left: 6px; }
+@media (max-width: 560px) { .pp { grid-template-columns: 1fr; justify-items: center; } }
 .stat-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
 .stat-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
 .stat-table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
@@ -219,6 +230,28 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 <div class="overlay" id="payOverlay" hidden>
   <div class="sheet">
     <div class="sheet-head"><h3>Kassieren</h3><button class="ghost" id="payBack">Zurück</button></div>
+    <div class="paymode" id="payMode" hidden>
+      <button data-mode="bar" aria-pressed="true">Bargeld</button>
+      <button data-mode="paypal" aria-pressed="false">PayPal</button>
+    </div>
+    <div id="ppPane" hidden>
+      <div class="pp">
+        <div class="qr" id="ppQr"></div>
+        <div>
+          <div class="amount num" id="ppAmount"></div>
+          <ol>
+            <li>Der Kunde scannt den Code mit der Handy-Kamera.</li>
+            <li>Der Betrag steht schon drin. Der Kunde tippt auf „Senden“.</li>
+            <li>Lass dir die Bestätigung auf dem Handy zeigen. Steht dort der richtige Betrag?</li>
+          </ol>
+          <p class="link" id="ppLink"></p>
+        </div>
+      </div>
+      <div class="pay-actions">
+        <button class="big-btn" id="ppDone">PayPal-Zahlung erhalten</button>
+      </div>
+    </div>
+    <div id="cashPane">
     <div class="pay-figures">
       <div class="fig"><div class="label">Zu zahlen</div><div class="val num" id="pTotal"></div></div>
       <div class="fig"><div class="label">Bekommen</div><div class="val num" id="pGiven"></div></div>
@@ -248,6 +281,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       <button class="ghost" id="resetGiven">Geld neu zählen</button>
       <button class="big-btn" id="doneBtn" disabled>Fertig, nächster Kunde</button>
     </div>
+    </div>
   </div>
 </div>
 
@@ -270,6 +304,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
+      <button role="tab" data-tab="paypal" aria-selected="false">PayPal</button>
       <button role="tab" data-tab="backup" aria-selected="false">Sichern</button>
     </div>
     <div id="tab-products">
@@ -305,6 +340,8 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       <div class="day-chips" id="sDays"></div>
       <div class="stats">
         <div class="fig"><div class="label">Eingenommen</div><div class="val num" id="sTotal"></div></div>
+        <div class="fig"><div class="label">davon Bar</div><div class="val num" id="sBar"></div></div>
+        <div class="fig"><div class="label">davon PayPal</div><div class="val num" id="sPp"></div></div>
         <div class="fig"><div class="label">Verkäufe</div><div class="val num" id="sCount"></div></div>
         <div class="fig"><div class="label">Stück</div><div class="val num" id="sItems"></div></div>
       </div>
@@ -326,6 +363,19 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
         <button class="ghost" id="sResetNo">Nein</button>
       </div>
     </div>
+    <div id="tab-paypal" hidden>
+      <form class="fields" id="ppForm">
+        <label for="ppName">PayPal.me-Name</label>
+        <input type="text" id="ppName" placeholder="z. B. MariaMuster" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="hint">Den Namen findet ihr in der PayPal-App unter „PayPal.me“. Es ist der Teil nach paypal.me/. Er wird nur auf diesem Tablet gespeichert. Ist das Feld leer, gibt es an der Kasse keinen PayPal-Knopf.</p>
+        <div class="row-btns"><button type="submit" class="primary">Speichern</button></div>
+        <p class="hint" id="ppMsg"></p>
+      </form>
+      <div id="ppTest" hidden style="margin-top:16px">
+        <p class="hint">Probe: Scannt diesen Code mit einem Handy. Es sollte die PayPal-Seite mit 1,00 € öffnen. Nicht bezahlen, nur prüfen, ob der richtige Name erscheint.</p>
+        <div class="pp"><div class="qr" id="ppTestQr"></div><p class="link" id="ppTestLink"></p></div>
+      </div>
+    </div>
     <div id="tab-backup" hidden>
       <p class="hint">Die Produkte und Einnahmen werden nur auf diesem Gerät gespeichert. Kopiere den Text unten und schick ihn dir z. B. per Nachricht, dann kannst du alles auf einem anderen Tablet wieder einfügen.</p>
       <textarea id="bText" readonly></textarea>
@@ -339,6 +389,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 (() => {
 const KEY = 'wm-kasse-v1';
@@ -376,9 +427,9 @@ let draftImg = null;
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const s = JSON.parse(raw); if (Array.isArray(s.products)) return { products: s.products, sales: s.sales || [] }; }
+    if (raw) { const s = JSON.parse(raw); if (Array.isArray(s.products)) return { products: s.products, sales: s.sales || [], settings: s.settings || {} }; }
   } catch (e) {}
-  return { products: EXAMPLES.map((p, i) => ({ id: uid(), ...p, tint: TINTS[i % TINTS.length], img: null })), sales: [] };
+  return { products: EXAMPLES.map((p, i) => ({ id: uid(), ...p, tint: TINTS[i % TINTS.length], img: null })), sales: [], settings: {} };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
@@ -481,18 +532,55 @@ function renderPay() {
   } else bl.hidden = true;
   $('doneBtn').disabled = got < total;
 }
-$('payBtn').addEventListener('click', () => { given = []; renderPay(); $('payOverlay').hidden = false; });
+/* PayPal: QR code with the amount already filled in */
+const ppName = () => (state.settings && state.settings.paypal) || '';
+const ppUrl = cents => `https://paypal.me/${encodeURIComponent(ppName())}/${(cents / 100).toFixed(2)}EUR`;
+function drawQr(el, text) {
+  if (typeof qrcode !== 'function') { el.innerHTML = '<p class="hint" style="color:#17302a;text-align:center">QR-Code konnte nicht geladen werden. Bitte den Link unten zeigen.</p>'; return; }
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  el.innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+}
+function setPayMode(mode) {
+  document.querySelectorAll('#payMode [data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('cashPane').hidden = mode !== 'bar';
+  $('ppPane').hidden = mode !== 'paypal';
+  if (mode === 'paypal') {
+    const url = ppUrl(cartTotal());
+    drawQr($('ppQr'), url); $('ppAmount').textContent = euro(cartTotal()); $('ppLink').textContent = url.replace('https://', '');
+  }
+}
+$('payMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setPayMode(b.dataset.mode); });
+$('payBtn').addEventListener('click', () => {
+  given = []; renderPay();
+  $('payMode').hidden = !ppName(); setPayMode('bar');
+  $('payOverlay').hidden = false;
+});
 $('payBack').addEventListener('click', () => { $('payOverlay').hidden = true; });
 document.querySelectorAll('#payOverlay [data-c]').forEach(b => b.addEventListener('click', () => { given.push(+b.dataset.c); renderPay(); }));
 $('exactBtn').addEventListener('click', () => { given = [cartTotal()]; renderPay(); });
 $('resetGiven').addEventListener('click', () => { given = []; renderPay(); });
-$('doneBtn').addEventListener('click', () => {
+function finishSale(method) {
   const items = Object.entries(cart).map(([id, q]) => { const p = state.products.find(x => x.id === id); return p && { id, name: p.name, qty: q, price: p.price, maker: p.maker || '', cat: p.cat || '' }; }).filter(Boolean);
-  state.sales.push({ t: Date.now(), items, total: cartTotal() });
+  state.sales.push({ t: Date.now(), items, total: cartTotal(), method });
   save();
   cart = {}; given = [];
   $('payOverlay').hidden = true; refresh();
-  toast('Danke! Verkauf gespeichert.');
+  toast(method === 'paypal' ? 'Danke! PayPal-Verkauf gespeichert.' : 'Danke! Verkauf gespeichert.');
+}
+$('doneBtn').addEventListener('click', () => finishSale('bar'));
+$('ppDone').addEventListener('click', () => finishSale('paypal'));
+
+/* ---------- PayPal settings ---------- */
+function renderPpTest() {
+  const has = !!ppName(); $('ppTest').hidden = !has;
+  if (has) { const u = ppUrl(100); drawQr($('ppTestQr'), u); $('ppTestLink').textContent = u.replace('https://', ''); }
+}
+$('ppForm').addEventListener('submit', e => {
+  e.preventDefault();
+  let v = $('ppName').value.trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?paypal\.me\//i, '').split(/[/?#]/)[0];
+  if (v && !/^[A-Za-z0-9]{1,30}$/.test(v)) { $('ppMsg').textContent = 'Der Name darf nur Buchstaben und Zahlen enthalten, ohne Leerzeichen.'; return; }
+  state.settings = state.settings || {}; state.settings.paypal = v; $('ppName').value = v;
+  if (save()) { $('ppMsg').textContent = v ? 'Gespeichert. An der Kasse gibt es jetzt den PayPal-Knopf.' : 'Gespeichert. PayPal ist ausgeschaltet.'; renderPpTest(); }
 });
 
 /* ---------- Admin gate ---------- */
@@ -515,9 +603,10 @@ function openAdmin() { showTab('products'); resetForm(); renderPList(); $('admin
 $('adminClose').addEventListener('click', () => { $('adminOverlay').hidden = true; refresh(); });
 function showTab(name) {
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
-  ['products', 'sales', 'backup'].forEach(n => $('tab-' + n).hidden = n !== name);
+  ['products', 'sales', 'paypal', 'backup'].forEach(n => $('tab-' + n).hidden = n !== name);
   if (name === 'sales') renderSales();
   if (name === 'backup') $('bText').value = JSON.stringify(state);
+  if (name === 'paypal') { $('ppName').value = ppName(); $('ppMsg').textContent = ''; renderPpTest(); }
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
 
@@ -618,14 +707,16 @@ function buildReport() {
     k.q += it.qty; k.c += c;
   }));
   const byC = o => Object.entries(o).sort((a, b) => b[1].c - a[1].c);
-  return { sales, total: sales.reduce((s, x) => s + x.total, 0), items, makers: byC(makers), cats: byC(cats) };
+  const pp = sales.filter(s => s.method === 'paypal').reduce((a, x) => a + x.total, 0);
+  const total = sales.reduce((a, x) => a + x.total, 0);
+  return { sales, total, pp, bar: total - pp, items, makers: byC(makers), cats: byC(cats) };
 }
 function renderSales() {
   const days = [...new Set(state.sales.map(s => dayKey(s.t)))];
   if (dayFilter !== 'Alle Tage' && !days.includes(dayFilter)) dayFilter = 'Alle Tage';
   $('sDays').innerHTML = days.length > 1 ? ['Alle Tage', ...days].map(d => `<button class="chip" data-day="${esc(d)}" aria-pressed="${d === dayFilter}">${esc(d)}</button>`).join('') : '';
   const r = buildReport();
-  $('sTotal').textContent = euro(r.total); $('sCount').textContent = r.sales.length; $('sItems').textContent = r.items;
+  $('sTotal').textContent = euro(r.total); $('sBar').textContent = euro(r.bar); $('sPp').textContent = euro(r.pp); $('sCount').textContent = r.sales.length; $('sItems').textContent = r.items;
   const head = '<tr class="head"><td></td><td>Stück</td><td>Betrag</td></tr>';
   $('sMaker').innerHTML = r.makers.length ? head + r.makers.map(([n, v]) =>
     `<tr class="group"><td>${esc(n)}</td><td>${v.q}</td><td>${euro(v.c)}</td></tr>` +
@@ -636,7 +727,7 @@ function renderSales() {
     <div class="sale-row">
       <span class="st">${timeOf(s.t)}</span>
       <span class="si">${s.items.map(it => `${it.qty} × ${esc(it.name)}`).join(', ')}</span>
-      <span class="sv">${euro(s.total)}</span>
+      <span class="sv">${euro(s.total)}${s.method === 'paypal' ? '<span class="tag">PayPal</span>' : ''}</span>
       <button data-storno="${s.t}">Stornieren</button>
     </div>`).join('') || '<p class="hint">Noch keine Verkäufe.</p>';
   $('sConfirm').hidden = true; $('sText').hidden = true;
@@ -655,7 +746,7 @@ $('sList').addEventListener('click', e => {
 });
 function reportText() {
   const r = buildReport();
-  const L = [`Weihnachtsmarkt – Auswertung (${dayFilter})`, `Gesamt: ${euro(r.total)} · ${r.sales.length} Verkäufe · ${r.items} Stück`, '', 'NACH HERSTELLER'];
+  const L = [`Weihnachtsmarkt – Auswertung (${dayFilter})`, `Gesamt: ${euro(r.total)} · ${r.sales.length} Verkäufe · ${r.items} Stück`, `davon Bar: ${euro(r.bar)} · davon PayPal: ${euro(r.pp)}`, '', 'NACH HERSTELLER'];
   r.makers.forEach(([n, v]) => {
     L.push(`${n}: ${euro(v.c)} (${v.q} Stück)`);
     byCSorted(v.products).forEach(([pn, pv]) => L.push(`   ${pn}: ${pv.q} × ${euro(pv.price)} = ${euro(pv.c)}`));
@@ -682,7 +773,7 @@ $('bLoad').addEventListener('click', () => {
   try {
     const s = JSON.parse($('bIn').value);
     if (!Array.isArray(s.products)) throw 0;
-    state = { products: s.products, sales: s.sales || [] }; cart = {};
+    state = { products: s.products, sales: s.sales || [], settings: s.settings || {} }; cart = {};
     save(); renderPList(); refresh(); $('bIn').value = ''; toast('Daten übernommen');
   } catch (e) { toast('Der Text passt nicht. Bitte den ganzen gesicherten Text einfügen.'); }
 });
