@@ -51,12 +51,21 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 
 .grid { flex: 1; overflow-y: auto; padding-block: 4px 24px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; align-content: start; }
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-auto-rows: max-content; gap: 14px; align-content: start; }
 .tile { position: relative; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow);
-  display: flex; flex-direction: column; overflow: hidden; text-align: left; transition: transform .08s; }
+  display: flex; flex-direction: column; overflow: hidden; text-align: left; transition: transform .08s; min-height: min-content; }
+.tile .stock { font-size: .85rem; font-weight: 800; color: var(--muted); }
+.tile .stock.low { color: var(--berry); }
+.tile.soldout, .tile.maxed { cursor: not-allowed; }
+.tile.soldout:active, .tile.maxed:active { transform: none; }
+.tile.soldout .pic > *:not(.cross) { opacity: .4; filter: grayscale(1); }
+.tile.soldout .name, .tile.soldout .price { opacity: .5; }
+.tile .pic .cross { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tile .pic { position: relative; }
+.tile .soldtag { align-self: flex-start; background: var(--berry); color: #ffffff; border-radius: 999px; padding: 2px 10px; font-size: .85rem; font-weight: 800; }
 .tile:active { transform: scale(.96); }
 .tile .pic { aspect-ratio: 1 / 1; max-width: 100%; display: grid; place-items: center; overflow: hidden; }
-.tile .pic img { width: 100%; height: 100%; object-fit: cover; }
+.tile .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #ffffff; }
 .tile .pic svg { width: 62%; height: 62%; }
 .tile .meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
 .tile .name { font-weight: 800; font-size: 1.02rem; line-height: 1.2; }
@@ -94,8 +103,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .basket { border-left: 0; border-top: 1px solid var(--line); max-height: 46vh; padding-left: env(safe-area-inset-left, 0px); }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .basket { border-left: 0; border-top: 1px solid var(--line); max-height: 40vh; padding-left: env(safe-area-inset-left, 0px); }
+  .basket h2 { padding: 10px 16px 4px; font-size: 1.1rem; }
+  .line { padding: 6px 4px; }
+  .basket-empty { padding: 6px 12px; }
+  .total { padding: 10px 16px 12px; gap: 8px; }
+  .top { padding-block: 10px 6px; }
+  .top h1 small { display: none; }
+  .chips { padding-block: 0 8px; }
+  .chip { padding: 8px 14px; font-size: .95rem; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .tile .meta { padding: 8px 10px 10px; }
+  .tile .name { font-size: .95rem; }
   .tile .price { font-size: 1.2rem; }
   .total .sum { font-size: 2rem; }
   .big-btn { height: 56px; }
@@ -146,14 +165,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 .plist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
 .prow { display: grid; grid-template-columns: 56px 1fr auto auto; gap: 12px; align-items: center; padding: 8px; border-radius: 14px; background: var(--bg); }
 .prow .thumb { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
-.prow .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.prow .thumb img { width: 100%; height: 100%; object-fit: contain; background: #ffffff; }
 .prow .thumb svg { width: 70%; height: 70%; }
 .prow .pn { font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
 .prow .pp { font-family: var(--display); font-weight: 600; font-size: 1.15rem; }
 .prow button { padding: 10px 12px; border-radius: 12px; background: var(--surface); font-weight: 800; }
 .form { display: grid; grid-template-columns: 140px 1fr; gap: 16px; align-items: start; background: var(--bg); padding: 16px; border-radius: 18px; }
 .form .photo { width: 140px; aspect-ratio: 1; max-width: 100%; border-radius: 16px; background: var(--surface); display: grid; place-items: center; overflow: hidden; border: 2px dashed var(--line); text-align: center; color: var(--muted); font-weight: 700; font-size: .9rem; padding: 6px; }
-.form .photo img { width: 100%; height: 100%; object-fit: cover; }
+.form .photo img { width: 100%; height: 100%; object-fit: contain; background: #ffffff; }
 .form .photo svg { width: 70%; height: 70%; }
 .fields { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .fields label { font-weight: 800; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
@@ -300,7 +319,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 10</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 11</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
@@ -325,6 +344,8 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
           <label for="pCat">Kategorie</label>
           <input type="text" id="pCat" list="catList" placeholder="z. B. Kerzen, Deko, Essen" maxlength="30" autocomplete="off">
           <datalist id="catList"></datalist>
+          <label for="pStock">Anzahl (Stück)</label>
+          <input type="number" id="pStock" inputmode="numeric" min="0" step="1" placeholder="leer lassen = unbegrenzt">
           <div class="row-btns">
             <label class="file-btn">Foto aufnehmen<input type="file" id="pCam" accept="image/*" capture="environment"></label>
             <label class="file-btn">Bild auswählen<input type="file" id="pFile" accept="image/*"></label>
@@ -509,6 +530,21 @@ function toast(msg) {
 }
 
 /* ---------- Shop ---------- */
+/* ---------- Stock: how many are left (counts sales from all devices) ---------- */
+function soldCounts() {
+  const byId = {}, byKey = {};
+  state.sales.forEach(x => {
+    if (x.deleted || !x.items) return;
+    x.items.forEach(it => {
+      byId[it.id] = (byId[it.id] || 0) + it.qty;
+      const k = productKey(it); byKey[k] = (byKey[k] || 0) + it.qty;
+    });
+  });
+  return p => Math.max(byId[p.id] || 0, byKey[productKey(p)] || 0);
+}
+const hasStock = p => p.stock !== null && p.stock !== undefined && p.stock !== '';
+function leftOf(p, sold) { return hasStock(p) ? p.stock - (sold || soldCounts())(p) : Infinity; }
+const CROSS = '<svg class="cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 8 L92 92 M92 8 L8 92" stroke="#d42a2a" stroke-width="7" stroke-linecap="round"/></svg>';
 function renderGrid() {
   const g = $('grid');
   const cats = [...new Set(state.products.map(p => p.cat).filter(Boolean))];
@@ -520,12 +556,20 @@ function renderGrid() {
     return;
   }
   const shown = catFilter === 'Alle' ? state.products : state.products.filter(p => p.cat === catFilter);
-  g.innerHTML = shown.map(p => `
-    <button class="tile" data-id="${p.id}" aria-label="${esc(p.name)}, ${euro(p.price)}">
-      <div class="pic" style="background:${tintOf(p)}">${picHTML(p)}</div>
-      <div class="meta"><span class="name">${esc(p.name)}</span><span class="price num">${euro(p.price)}</span></div>
+  const sold = soldCounts();
+  g.innerHTML = shown.map(p => {
+    const left = leftOf(p, sold), avail = left - (cart[p.id] || 0);
+    const out = left <= 0, maxed = !out && avail <= 0;
+    const info = !hasStock(p) ? '' : out ? '<span class="soldtag">Ausverkauft</span>'
+      : maxed ? '<span class="stock low">Alle im Korb</span>'
+      : `<span class="stock num${avail <= 2 ? ' low' : ''}">noch ${avail} Stück</span>`;
+    return `
+    <button class="tile${out ? ' soldout' : ''}${maxed ? ' maxed' : ''}" data-id="${p.id}" aria-disabled="${out || maxed}" aria-label="${esc(p.name)}, ${euro(p.price)}${out ? ', ausverkauft' : ''}">
+      <div class="pic" style="background:${tintOf(p)}">${picHTML(p)}${out ? CROSS : ''}</div>
+      <div class="meta"><span class="name">${esc(p.name)}</span><span class="price num">${euro(p.price)}</span>${info}</div>
       ${cart[p.id] ? `<span class="badge num">${cart[p.id]}</span>` : ''}
-    </button>`).join('');
+    </button>`;
+  }).join('');
 }
 function cartTotal() {
   return Object.entries(cart).reduce((s, [id, q]) => { const p = state.products.find(x => x.id === id); return s + (p ? p.price * q : 0); }, 0);
@@ -534,7 +578,7 @@ function renderCart() {
   const entries = Object.entries(cart).filter(([id]) => state.products.some(p => p.id === id));
   const L = $('lines');
   if (!entries.length) {
-    L.innerHTML = '<div class="basket-empty">Der Korb ist leer.<br>Tippe links auf die Sachen, die jemand kaufen möchte.</div>';
+    L.innerHTML = '<div class="basket-empty">Der Korb ist leer.<br>Tippe auf die Sachen, die jemand kaufen möchte.</div>';
   } else {
     L.innerHTML = entries.map(([id, q]) => {
       const p = state.products.find(x => x.id === id);
@@ -553,7 +597,11 @@ function refresh() { renderGrid(); renderCart(); }
 
 $('grid').addEventListener('click', e => {
   const t = e.target.closest('.tile'); if (!t) return;
-  cart[t.dataset.id] = (cart[t.dataset.id] || 0) + 1; refresh();
+  const p = state.products.find(x => x.id === t.dataset.id); if (!p) return;
+  const left = leftOf(p);
+  if (left <= 0) { toast(`${p.name} ist ausverkauft.`); return; }
+  if ((cart[p.id] || 0) >= left) { toast(`Von ${p.name} sind nur noch ${left} da.`); return; }
+  cart[p.id] = (cart[p.id] || 0) + 1; refresh();
 });
 $('chips').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (!c) return;
@@ -561,7 +609,11 @@ $('chips').addEventListener('click', e => {
 });
 $('lines').addEventListener('click', e => {
   const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
-  if (inc) cart[inc.dataset.inc]++;
+  if (inc) {
+    const p = state.products.find(x => x.id === inc.dataset.inc), left = p ? leftOf(p) : 0;
+    if (cart[inc.dataset.inc] >= left) { toast(left <= 0 ? 'Ausverkauft.' : `Es sind nur noch ${left} da.`); return; }
+    cart[inc.dataset.inc]++;
+  }
   if (dec) { const id = dec.dataset.dec; if (--cart[id] <= 0) delete cart[id]; }
   refresh();
 });
@@ -677,10 +729,11 @@ function fillLists() {
 }
 function renderPList() {
   fillLists();
+  const sold = soldCounts();
   $('plist').innerHTML = state.products.map((p, i) => `
     <div class="prow">
       <div class="thumb" style="background:${tintOf(p)}">${picHTML(p)}</div>
-      <span class="pn">${esc(p.name)}<small>${esc(p.maker || 'Hersteller fehlt')} · ${esc(p.cat || 'keine Kategorie')}</small></span>
+      <span class="pn">${esc(p.name)}<small>${esc(p.maker || 'Hersteller fehlt')} · ${esc(p.cat || 'keine Kategorie')} · ${hasStock(p) ? (leftOf(p, sold) <= 0 ? `<b style="color:var(--berry)">ausverkauft</b> (${p.stock} Stück)` : `noch ${leftOf(p, sold)} von ${p.stock}`) : 'Anzahl unbegrenzt'}</small></span>
       <span class="pp num">${euro(p.price)}</span>
       <span class="row-btns">
         <button data-up="${p.id}" aria-label="Nach oben" ${i === 0 ? 'disabled style="opacity:.3"' : ''}>↑</button>
@@ -694,7 +747,7 @@ $('plist').addEventListener('click', e => {
   if (up) { const i = state.products.findIndex(p => p.id === up.dataset.up); if (i > 0) { [state.products[i-1], state.products[i]] = [state.products[i], state.products[i-1]]; save(); renderPList(); } }
   if (ed) { const p = state.products.find(x => x.id === ed.dataset.edit); editingId = p.id; draftImg = p.img;
     $('pName').value = p.name; $('pPrice').value = (p.price / 100).toFixed(2).replace('.', ',');
-    $('pMaker').value = p.maker || ''; $('pCat').value = p.cat || '';
+    $('pMaker').value = p.maker || ''; $('pCat').value = p.cat || ''; $('pStock').value = hasStock(p) ? p.stock : '';
     setPhotoPreview(p); $('pSave').textContent = 'Änderung speichern'; $('pCancel').hidden = false; $('pName').focus(); }
   if (del) {
     if (del.dataset.armed) { const gone = state.products.find(p => p.id === del.dataset.del); if (gone) { (state.deleted = state.deleted || []).push({ id: gone.id, key: productKey(gone), t: Date.now() }); markDirty(gone.id); } state.products = state.products.filter(p => p.id !== del.dataset.del); delete cart[del.dataset.del]; save(); renderPList(); syncSoon(); toast('Produkt gelöscht'); }
@@ -711,9 +764,11 @@ function handleFile(file) {
   fr.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const S = 360, s = Math.min(img.width, img.height);
-      const c = document.createElement('canvas'); c.width = c.height = S;
-      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, S, S);
+      // Keep the whole photo (no cropping), scaled down to at most 400 px.
+      const S = 400, k = Math.min(1, S / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const g2 = c.getContext('2d'); g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, c.width, c.height);
+      g2.drawImage(img, 0, 0, c.width, c.height);
       draftImg = c.toDataURL('image/jpeg', 0.72);
       setPhotoPreview({ img: draftImg });
     };
@@ -734,13 +789,15 @@ $('pform').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('pName').value.trim(), price = parsePrice($('pPrice').value);
   const maker = $('pMaker').value.trim(), cat = $('pCat').value.trim();
+  const stockRaw = $('pStock').value.trim(), stock = stockRaw === '' ? null : parseInt(stockRaw, 10);
+  if (stock !== null && (!Number.isFinite(stock) || stock < 0)) { $('pMsg').textContent = 'Bitte die Anzahl als ganze Zahl eingeben oder das Feld leer lassen.'; return; }
   if (!name) { $('pMsg').textContent = 'Bitte einen Namen eingeben.'; return; }
   if (price === null || price <= 0) { $('pMsg').textContent = 'Bitte den Preis als Zahl eingeben, z. B. 4,50.'; return; }
   if (editingId) {
     const p = state.products.find(x => x.id === editingId);
-    p.name = name; p.price = price; p.maker = maker; p.cat = cat; p.updated = Date.now(); if (draftImg !== p.img) { p.img = draftImg; } markDirty(p.id);
+    p.name = name; p.price = price; p.maker = maker; p.cat = cat; p.stock = stock; p.updated = Date.now(); if (draftImg !== p.img) { p.img = draftImg; } markDirty(p.id);
   } else {
-    state.products.push({ id: uid(), name, price, maker, cat, img: draftImg, icon: null, tint: TINTS[state.products.length % TINTS.length], updated: Date.now() }); markDirty(state.products[state.products.length - 1].id);
+    state.products.push({ id: uid(), name, price, maker, cat, stock, img: draftImg, icon: null, tint: TINTS[state.products.length % TINTS.length], updated: Date.now() }); markDirty(state.products[state.products.length - 1].id);
   }
   if (save()) { toast(editingId ? 'Gespeichert' : 'Produkt hinzugefügt'); resetForm(); renderPList(); syncSoon(); }
 });
@@ -878,7 +935,7 @@ function mergeProducts(data) {
     const loc = state.products.find(p => p.id === inp.id) || state.products.find(p => productKey(p) === productKey(inp));
     if (loc) {
       if ((inp.updated || 0) > (loc.updated || 0)) {
-        Object.assign(loc, { name: inp.name, price: inp.price, maker: inp.maker || '', cat: inp.cat || '', img: inp.img || null, icon: inp.icon || null, tint: inp.tint || loc.tint, updated: inp.updated });
+        Object.assign(loc, { name: inp.name, price: inp.price, maker: inp.maker || '', cat: inp.cat || '', stock: hasStock(inp) ? inp.stock : null, img: inp.img || null, icon: inp.icon || null, tint: inp.tint || loc.tint, updated: inp.updated });
         markDirty(loc.id); changed++;
       }
     } else if (!isDeleted(inp)) {
@@ -952,7 +1009,7 @@ $('bFile').addEventListener('change', e => {
     try {
       const data = JSON.parse(fr.result);
       if (data && data.type === 'weihnachtskasse-verkaeufe') {
-        const r = mergeSaleList(data.sales); save(); syncSoon();
+        const r = mergeSaleList(data.sales); save(); syncSoon(); renderGrid();
         $('bMsg').textContent = `Verkäufe von „${data.device || 'anderem Gerät'}“ geladen: ${r.added} neu, ${r.changed} aktualisiert. In der Auswertung unter „Alle Geräte“.`;
         toast('Verkäufe geladen');
       } else { const msg = mergeProducts(data); $('bMsg').textContent = msg; toast('Produkte geladen'); }
@@ -1080,7 +1137,7 @@ async function syncNow(manual) {
     const rows = res.rows || [];
     const salesChanged = applySaleRows(rows.filter(r => r.id.startsWith('sale:')));
     const changed = applyRows(rows.filter(r => !r.id.startsWith('sale:')));
-    if (salesChanged && !$('tab-sales').hidden && !$('adminOverlay').hidden) renderSales();
+    if (salesChanged) { renderGrid(); if (!$('tab-sales').hidden && !$('adminOverlay').hidden) renderSales(); }
     st.since = res.now; st.last = Date.now(); syncErr = '';
     save();
     if (changed) { refresh(); if (!$('adminOverlay').hidden && !document.querySelector('#plist [data-armed]')) renderPList(); }
