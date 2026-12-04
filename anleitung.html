@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kasse – Anleitung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: one narrow reading column, numbered steps because the order matters. */
+:root {
+  --bg: #eef4f1; --surface: #ffffff; --ink: #17302a; --muted: #5b7069; --line: #d3e0db;
+  --pine: #1f5c4a; --pine-ink: #ffffff; --berry: #c23b3b; --gold-soft: #fdf1d6;
+  --display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0f1d19; --surface: #182b26; --ink: #ecf4f0; --muted: #9db3ab; --line: #2a443c;
+  --pine: #3fa886; --pine-ink: #0b1a15; --berry: #ef6b6b; --gold-soft: #3a3020; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; }
+main { max-width: 640px; margin: 0 auto; padding-block: max(20px, env(safe-area-inset-top, 0px)) 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-family: var(--display); font-weight: 700; font-size: 1.9rem; line-height: 1.15; margin: 8px 0 6px; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 1.3rem; margin: 0 0 8px; text-wrap: balance; }
+.lead { color: var(--muted); margin: 0 0 22px; }
+.step { background: var(--surface); border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; display: grid; grid-template-columns: 40px 1fr; gap: 12px; }
+.n { width: 40px; height: 40px; border-radius: 50%; background: var(--pine); color: var(--pine-ink); font-family: var(--display); font-weight: 700; font-size: 1.2rem; display: grid; place-items: center; }
+.step > div { min-width: 0; }
+.step p, .step ul { margin: 0 0 8px; }
+.step ul { padding-left: 1.2em; }
+.step li { margin-bottom: 4px; }
+.btn { display: inline-block; background: var(--pine); color: var(--pine-ink); text-decoration: none; font-weight: 800; padding: 12px 18px; border-radius: 14px; margin: 4px 0 8px; }
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+b.ui { background: var(--bg); border-radius: 8px; padding: 1px 7px; font-weight: 800; white-space: nowrap; }
+.note { background: var(--gold-soft); border-radius: 14px; padding: 12px 14px; margin: 8px 0 0; }
+.stop { border: 2px solid var(--berry); }
+.stop h2 { color: var(--berry); }
+small { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Weihnachtsmarkt-Kasse: so legst du deine Produkte an</h1>
+  <p class="lead">Dauert etwa 15 Minuten. Du brauchst dein Handy und deine Produkte zum Fotografieren.</p>
+
+  <section class="step"><span class="n">1</span><div>
+    <h2>App öffnen und installieren</h2>
+    <p>Öffne diesen Link im Browser (iPhone: Safari, Android: Chrome):</p>
+    <a class="btn" href="./">Kasse öffnen</a>
+    <ul>
+      <li><b>iPhone:</b> Teilen-Symbol (Quadrat mit Pfeil) → <b class="ui">Zum Home-Bildschirm</b></li>
+      <li><b>Android:</b> Menü ⋮ → <b class="ui">App installieren</b> oder <b class="ui">Zum Startbildschirm hinzufügen</b></li>
+    </ul>
+    <p>Ab jetzt die Kasse immer über das neue Symbol öffnen.</p>
+  </div></section>
+
+  <section class="step"><span class="n">2</span><div>
+    <h2>Einstellungen öffnen</h2>
+    <p>Oben rechts auf das <b class="ui">Zahnrad</b> tippen und die kleine Rechenaufgabe lösen. Daneben muss <b class="ui">Version 11</b> oder höher stehen.</p>
+  </div></section>
+
+  <section class="step"><span class="n">3</span><div>
+    <h2>Gerät benennen</h2>
+    <p>Reiter <b class="ui">Abgleich</b> → bei <b class="ui">Name dieses Geräts</b> deinen Namen eintragen, z. B. „Handy Anna“ → <b class="ui">Namen speichern</b>.</p>
+  </div></section>
+
+  <section class="step"><span class="n">4</span><div>
+    <h2>Beispielprodukte löschen</h2>
+    <p>Reiter <b class="ui">Produkte</b>: Bei Bienenwachskerze, Windlicht, Holzstern usw. jeweils auf <b class="ui">Löschen</b> tippen und noch einmal zum Bestätigen.</p>
+  </div></section>
+
+  <section class="step"><span class="n">5</span><div>
+    <h2>Deine Produkte anlegen</h2>
+    <p>Im Reiter <b class="ui">Produkte</b> unten für jedes Produkt:</p>
+    <ul>
+      <li><b>Foto:</b> <b class="ui">Foto aufnehmen</b>. Produkt vor einem ruhigen, hellen Hintergrund fotografieren.</li>
+      <li><b>Name:</b> eindeutig, z. B. „Stern klein“ und „Stern groß“, nicht zweimal „Stern“.</li>
+      <li><b>Preis:</b> am besten glatte Euro (3, 5, 8 …). Das macht den Kindern das Rückgeld leichter.</li>
+      <li><b>Hersteller:</b> dein Name, <b>immer genau gleich geschrieben</b>. Danach wird abgerechnet, wer wie viel Geld bekommt.</li>
+      <li><b>Kategorie:</b> z. B. Kerzen, Deko, Essen.</li>
+      <li><b>Anzahl:</b> wie viele Stück du mitbringst. Leer lassen, wenn es egal ist.</li>
+    </ul>
+    <p>Dann <b class="ui">Produkt hinzufügen</b>. Tippfehler korrigierst du mit <b class="ui">Ändern</b>.</p>
+  </div></section>
+
+  <section class="step stop"><span class="n">!</span><div>
+    <h2>Bitte noch nicht</h2>
+    <ul>
+      <li><b>Keinen Markt-Code eingeben</b> und nicht auf <b class="ui">Neuen Code erstellen</b> tippen. Den Abgleich machen wir morgen gemeinsam vor Ort.</li>
+      <li><b>Nichts zum Testen verkaufen.</b> Falls doch: Zahnrad → <b class="ui">Auswertung</b> → <b class="ui">Alle Verkäufe dieses Geräts stornieren</b>. Sonst zählt der Testverkauf bei der Stückzahl mit.</li>
+      <li>Die App nicht löschen und die Browserdaten nicht leeren. Deine Produkte sind bis morgen nur auf deinem Handy gespeichert.</li>
+    </ul>
+  </div></section>
+
+  <section class="step"><span class="n">6</span><div>
+    <h2>Morgen mitbringen</h2>
+    <p>Dein Handy, <b>aufgeladen</b>, und mit der installierten App. Vor Ort geben wir überall denselben Markt-Code ein. Dann landen alle Produkte automatisch auf dem Tablet am Stand.</p>
+    <p class="note">Fragen? Melde dich einfach bei mir.</p>
+  </div></section>
+
+  <p><small>Weihnachtsmarkt-Kasse · Anleitung für Hersteller</small></p>
+</main>
+</body>
+</html>
