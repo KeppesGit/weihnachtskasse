@@ -319,7 +319,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 12</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 13</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
@@ -405,7 +405,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
         <p class="hint">Gebt auf allen Geräten denselben Markt-Code ein. Dann gleichen sich Produkte automatisch ab, und alle Verkäufe werden zusätzlich hochgeladen, sobald ein Gerät Internet hat. Jeder Verkauf bleibt immer auch auf dem Gerät gespeichert. Ohne Internet läuft die Kasse normal weiter.</p>
         <form class="fields" id="syncForm">
           <label for="syncCode">Markt-Code</label>
-          <input type="text" id="syncCode" placeholder="z. B. WM-7K3P-Q9XA-4MRT" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.06em">
+          <input type="text" id="syncCode" placeholder="z. B. WM7K-3PQ9-XA4M-RT2B" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.06em">
           <div class="row-btns">
             <button type="submit" class="primary" id="syncConnect">Verbinden</button>
             <button type="button" class="ghost" id="syncNew">Neuen Code erstellen</button>
@@ -414,8 +414,11 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
         <div id="syncBox" hidden style="margin-top:6px">
           <div class="fig" style="margin-bottom:10px"><div class="label">Verbunden mit Markt-Code</div><div class="val" id="syncShow" style="font-size:1.6rem;font-family:ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere"></div></div>
           <p class="hint" id="syncStatus"></p>
+          <div class="table-wrap"><table class="stat-table" id="syncMakers"></table></div>
+          <p class="hint">Fehlen hier die Produkte eines anderen Geräts? Dann vergleicht den Markt-Code auf beiden Geräten Zeichen für Zeichen. Am sichersten: „Code teilen“ und den Code auf dem anderen Gerät einfügen statt abtippen.</p>
           <div class="row-btns">
             <button type="button" class="primary" id="syncNow">Jetzt abgleichen</button>
+            <button type="button" class="ghost" id="syncShare">Code teilen</button>
             <button type="button" class="ghost danger" id="syncOffBtn">Trennen</button>
           </div>
         </div>
@@ -1095,7 +1098,7 @@ async function rpc(code, since, changes) {
   const res = await fetch(SYNC_URL.replace(/\/$/, '') + '/rest/v1/rpc/kasse_sync', {
     method: 'POST', headers, body: JSON.stringify({ p_code: code, p_since: since, p_changes: changes })
   });
-  if (!res.ok) throw new Error('Server antwortet mit ' + res.status);
+  if (!res.ok) { let msg = ''; try { msg = (await res.json()).message || ''; } catch (e) {} throw new Error('Server ' + res.status + (msg ? ': ' + msg : '')); }
   return res.json();
 }
 function applyRows(rows) {
@@ -1183,7 +1186,12 @@ async function syncNow(manual) {
     });
     const rows = res.rows || [];
     const salesChanged = applySaleRows(rows.filter(r => r.id.startsWith('sale:')));
-    const changed = applyRows(rows.filter(r => !r.id.startsWith('sale:')));
+    const prodRows = rows.filter(r => !r.id.startsWith('sale:'));
+    const before = new Set(state.products.map(p => p.id));
+    const changed = applyRows(prodRows);
+    const gotNew = state.products.filter(p => !before.has(p.id)).length;
+    if (gotNew) { st.lastIn = gotNew; st.lastInAt = Date.now(); }
+    st.serverRows = prodRows.filter(r => !r.deleted).length;
     if (salesChanged) { renderGrid(); if (!$('tab-sales').hidden && !$('adminOverlay').hidden) renderSales(); }
     st.since = res.now; st.last = Date.now(); syncErr = '';
     save();
@@ -1191,7 +1199,7 @@ async function syncNow(manual) {
     if (Object.keys(st.dirty).length && changed) syncSoon();
     if (manual) toast('Abgleich fertig');
   } catch (e) {
-    syncErr = navigator.onLine ? 'Abgleich hat nicht geklappt. Ich versuche es gleich noch einmal.' : 'Kein Internet. Der Abgleich läuft, sobald wieder Netz da ist.';
+    syncErr = navigator.onLine ? `Abgleich hat nicht geklappt (${e && e.message ? e.message : 'unbekannter Fehler'}). Ich versuche es gleich noch einmal.` : 'Kein Internet. Der Abgleich läuft, sobald wieder Netz da ist.';
     if (manual) toast(syncErr);
   } finally { syncing = false; renderSyncStatus(); }
 }
@@ -1200,7 +1208,12 @@ function renderSyncStatus() {
   const st = syncState(), keys = Object.keys(st.dirty), openSales = keys.filter(k => k.startsWith('sale:')).length, open = keys.length - openSales;
   if (syncing) { el.textContent = 'Gleiche ab …'; return; }
   const last = st.last ? `Zuletzt abgeglichen um ${new Date(st.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.` : 'Noch nicht abgeglichen.';
-  el.textContent = [last, `${state.products.length} Produkte auf diesem Gerät.`, open ? `${open} Produkt-Änderung(en) warten auf Upload.` : '', openSales ? `${openSales} Verkäufe warten auf Upload.` : 'Alle Verkäufe dieses Geräts sind hochgeladen.', syncErr].filter(Boolean).join(' ');
+  const got = st.lastInAt ? `Zuletzt um ${new Date(st.lastInAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} ${st.lastIn} neue Produkte von anderen Geräten bekommen.` : (st.last ? 'Noch keine Produkte von anderen Geräten bekommen.' : '');
+  el.textContent = [last, got, `${state.products.length} Produkte auf diesem Gerät.`, open ? `${open} Produkt-Änderung(en) warten auf Upload.` : '', openSales ? `${openSales} Verkäufe warten auf Upload.` : 'Alle Verkäufe dieses Geräts sind hochgeladen.', syncErr].filter(Boolean).join(' ');
+  const by = {};
+  state.products.forEach(p => { const m = p.maker || 'ohne Hersteller'; by[m] = (by[m] || 0) + 1; });
+  const t = $('syncMakers');
+  if (t) t.innerHTML = '<tr class="head"><td>Hersteller auf diesem Gerät</td><td>Produkte</td></tr>' + Object.entries(by).sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([m, n]) => `<tr><td>${esc(m)}</td><td>${n}</td></tr>`).join('');
 }
 function renderSync() {
   $('devName').value = state.settings.deviceName;
@@ -1218,16 +1231,29 @@ $('syncNew').addEventListener('click', () => {
 });
 $('syncForm').addEventListener('submit', e => {
   e.preventDefault();
-  const code = normCode($('syncCode').value);
+  // Accept a pasted message like "Markt-Code für ...: WMAB-CDEF-GHJK-LMNP" as well as the bare code.
+  const raw = $('syncCode').value, found = raw.match(/[A-Za-z0-9]{4}(?:[\s-]+[A-Za-z0-9]{1,4}){2,}/g);
+  const code = normCode(found ? found[found.length - 1] : raw);
   if (code.replace(/-/g, '').length < 12) { toast('Der Code ist zu kurz. Bitte den ganzen Code eingeben.'); return; }
   const st = syncState();
   st.code = code; st.since = null; st.last = 0;
   state.products.forEach(p => markDirty(p.id));
   (state.deleted || []).forEach(d => markDirty(d.id));
   state.sales.forEach(x => markDirty(x.sid));
-  save(); renderSync(); syncNow(true);
+  const mine = new Set(state.products.map(p => p.id));
+  st.lastIn = 0; st.lastInAt = 0;
+  save(); renderSync();
+  syncNow(true).then(() => {
+    if (!syncErr && !state.products.some(p => !mine.has(p.id))) toast('Noch keine Produkte von anderen Geräten unter diesem Code. Beim ersten Gerät ist das richtig, sonst den Code genau prüfen.');
+  });
 });
 $('syncNow').addEventListener('click', () => syncNow(true));
+$('syncShare').addEventListener('click', async () => {
+  const code = syncState().code, text = `Markt-Code für die Weihnachtsmarkt-Kasse: ${code}`;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(code); toast('Code kopiert. Jetzt z. B. per WhatsApp schicken.'); }
+  catch (e) { toast('Bitte den Code oben abschreiben.'); }
+});
 $('devForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('devName').value.trim(); if (!v) { toast('Bitte einen Namen eingeben.'); return; }
