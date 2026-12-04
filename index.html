@@ -300,7 +300,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 7</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 8</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
@@ -888,8 +888,8 @@ $('bLoad').addEventListener('click', () => {
 });
 
 /* ---------- Automatic product sync (Supabase) ---------- */
-const SYNC_URL = '';   // z. B. https://xxxx.supabase.co
-const SYNC_KEY = '';   // öffentlicher "anon"/"publishable" Schlüssel
+const SYNC_URL = 'https://rmcrjsrrluxqzhezgyhx.supabase.co';   // z. B. https://xxxx.supabase.co
+const SYNC_KEY = 'sb_publishable_bdGR2NTInp_5mmENQKIggQ_0SAOrNTG';   // öffentlicher "anon"/"publishable" Schlüssel
 function syncState() { return state.sync = state.sync || { code: '', since: null, dirty: {}, last: 0 }; }
 function markDirty(id) { syncState().dirty[id] = true; }
 let syncing = false, syncTimer = null, syncErr = '';
