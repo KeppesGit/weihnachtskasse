@@ -377,10 +377,24 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       </div>
     </div>
     <div id="tab-backup" hidden>
-      <p class="hint">Produkte und Einnahmen werden nur auf diesem Gerät gespeichert. Kopiere den Text unten und schick ihn dir z. B. per Nachricht. Er dient als Sicherung und zum Übertragen der Produkte auf ein anderes Gerät.</p>
+      <h4 style="font-family:var(--display);font-weight:600;font-size:1.2rem;margin:0 0 8px">Produkte zwischen Geräten teilen</h4>
+      <ol class="hint" style="margin:0 0 12px;padding-left:1.3em">
+        <li>Jeder legt auf seinem Gerät Produkte an.</li>
+        <li>Alle tippen auf „Produkte teilen“ und schicken die Datei an eine Person, z. B. per WhatsApp oder AirDrop.</li>
+        <li>Diese Person lädt alle Dateien mit „Datei laden“. Die Produkte werden zusammengeführt.</li>
+        <li>Danach teilt sie ihre Produkte an alle zurück, und jeder lädt diese Datei. Dann haben alle die gleichen Produkte.</li>
+      </ol>
+      <p class="hint">Beim Laden kommen neue Produkte dazu, geänderte werden aktualisiert (die neueste Änderung gilt) und gelöschte verschwinden. Verkäufe und Einnahmen bleiben auf jedem Gerät unverändert.</p>
+      <div class="row-btns" style="margin:8px 0 6px">
+        <button class="primary" id="bShare">Produkte teilen</button>
+        <label class="file-btn" style="background:var(--bg)">Datei laden<input type="file" id="bFile"></label>
+      </div>
+      <p class="hint" id="bMsg"></p>
+      <h4 style="font-family:var(--display);font-weight:600;font-size:1.2rem;margin:22px 0 8px">Sicherung als Text</h4>
+      <p class="hint">Enthält Produkte und Einnahmen. Mit Fotos ist der Text sehr lang. Für Messenger besser „Produkte teilen“ nehmen.</p>
       <textarea id="bText" readonly></textarea>
       <div class="row-btns" style="margin:8px 0 18px"><button class="primary" id="bCopy">Text kopieren</button></div>
-      <label class="hint" for="bIn">Produkte von einem anderen Gerät übernehmen. Die Produkte auf diesem Gerät werden ersetzt. Verkäufe und Einnahmen auf diesem Gerät bleiben erhalten.</label>
+      <label class="hint" for="bIn">Text von einem anderen Gerät einfügen (Produkte werden zusammengeführt wie bei „Datei laden“):</label>
       <textarea id="bIn" placeholder="Gesicherten Text einfügen …"></textarea>
       <div class="row-btns" style="margin-top:8px"><button class="primary" id="bLoad">Produkte übernehmen</button></div>
     </div>
@@ -427,9 +441,9 @@ let draftImg = null;
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const s = JSON.parse(raw); if (Array.isArray(s.products)) return { products: s.products, sales: s.sales || [], settings: s.settings || {} }; }
+    if (raw) { const s = JSON.parse(raw); if (Array.isArray(s.products)) return { products: s.products, sales: s.sales || [], settings: s.settings || {}, deleted: s.deleted || [] }; }
   } catch (e) {}
-  return { products: EXAMPLES.map((p, i) => ({ id: uid(), ...p, tint: TINTS[i % TINTS.length], img: null })), sales: [], settings: {} };
+  return { products: EXAMPLES.map((p, i) => ({ id: uid(), ...p, tint: TINTS[i % TINTS.length], img: null })), sales: [], settings: {}, deleted: [] };
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
@@ -605,7 +619,7 @@ function showTab(name) {
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   ['products', 'sales', 'paypal', 'backup'].forEach(n => $('tab-' + n).hidden = n !== name);
   if (name === 'sales') renderSales();
-  if (name === 'backup') $('bText').value = JSON.stringify(state);
+  if (name === 'backup') { $('bText').value = JSON.stringify(state); $('bMsg').textContent = ''; }
   if (name === 'paypal') { $('ppName').value = ppName(); $('ppMsg').textContent = ''; renderPpTest(); }
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
@@ -637,7 +651,7 @@ $('plist').addEventListener('click', e => {
     $('pMaker').value = p.maker || ''; $('pCat').value = p.cat || '';
     setPhotoPreview(p); $('pSave').textContent = 'Änderung speichern'; $('pCancel').hidden = false; $('pName').focus(); }
   if (del) {
-    if (del.dataset.armed) { state.products = state.products.filter(p => p.id !== del.dataset.del); delete cart[del.dataset.del]; save(); renderPList(); toast('Produkt gelöscht'); }
+    if (del.dataset.armed) { const gone = state.products.find(p => p.id === del.dataset.del); if (gone) (state.deleted = state.deleted || []).push({ id: gone.id, key: productKey(gone), t: Date.now() }); state.products = state.products.filter(p => p.id !== del.dataset.del); delete cart[del.dataset.del]; save(); renderPList(); toast('Produkt gelöscht'); }
     else { del.dataset.armed = '1'; del.textContent = 'Wirklich?'; setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Löschen'; } }, 3000); }
   }
 });
@@ -678,9 +692,9 @@ $('pform').addEventListener('submit', e => {
   if (price === null || price <= 0) { $('pMsg').textContent = 'Bitte den Preis als Zahl eingeben, z. B. 4,50.'; return; }
   if (editingId) {
     const p = state.products.find(x => x.id === editingId);
-    p.name = name; p.price = price; p.maker = maker; p.cat = cat; if (draftImg !== p.img) { p.img = draftImg; }
+    p.name = name; p.price = price; p.maker = maker; p.cat = cat; p.updated = Date.now(); if (draftImg !== p.img) { p.img = draftImg; }
   } else {
-    state.products.push({ id: uid(), name, price, maker, cat, img: draftImg, icon: null, tint: TINTS[state.products.length % TINTS.length] });
+    state.products.push({ id: uid(), name, price, maker, cat, img: draftImg, icon: null, tint: TINTS[state.products.length % TINTS.length], updated: Date.now() });
   }
   if (save()) { toast(editingId ? 'Gespeichert' : 'Produkt hinzugefügt'); resetForm(); renderPList(); }
 });
@@ -769,24 +783,83 @@ $('bCopy').addEventListener('click', () => {
   navigator.clipboard?.writeText(t.value).then(() => toast('Kopiert'), () => { t.focus(); t.select(); toast('Bitte den markierten Text kopieren'); })
     ?? (t.focus(), t.select());
 });
-$('bLoad').addEventListener('click', () => {
+/* ---------- Sharing products between devices ---------- */
+// Same product = same id, or same name and maker (when two people typed it separately).
+function productKey(p) { return (p.name || '').trim().toLowerCase() + '|' + (p.maker || '').trim().toLowerCase(); }
+function mergeProducts(data) {
+  if (!data || !Array.isArray(data.products)) throw new Error('kein Produktpaket');
+  state.deleted = state.deleted || [];
+  // Collect deletion markers from both sides (newest per product).
+  const tomb = new Map();
+  [...state.deleted, ...(data.deleted || [])].forEach(d => {
+    [d.id, d.key].filter(Boolean).forEach(k => { if (!tomb.has(k) || tomb.get(k) < d.t) tomb.set(k, d.t); });
+  });
+  const isDeleted = p => Math.max(tomb.get(p.id) || 0, tomb.get(productKey(p)) || 0) >= (p.updated || 0) && (tomb.has(p.id) || tomb.has(productKey(p)));
+  let added = 0, changed = 0, removed = 0;
+  data.products.forEach(inp => {
+    if (!inp || !inp.name || !(inp.price > 0)) return;
+    const loc = state.products.find(p => p.id === inp.id) || state.products.find(p => productKey(p) === productKey(inp));
+    if (loc) {
+      if ((inp.updated || 0) > (loc.updated || 0)) {
+        Object.assign(loc, { name: inp.name, price: inp.price, maker: inp.maker || '', cat: inp.cat || '', img: inp.img || null, icon: inp.icon || null, tint: inp.tint || loc.tint, updated: inp.updated });
+        changed++;
+      }
+    } else if (!isDeleted(inp)) {
+      state.products.push({ ...inp });
+      added++;
+    }
+  });
+  const before = state.products.length;
+  state.products = state.products.filter(p => !isDeleted(p));
+  removed = before - state.products.length;
+  const seen = new Set(state.deleted.map(d => d.id + '|' + d.t));
+  (data.deleted || []).forEach(d => { if (!seen.has(d.id + '|' + d.t)) state.deleted.push(d); });
+  state.settings = state.settings || {};
+  if (!state.settings.paypal && data.settings && data.settings.paypal) state.settings.paypal = data.settings.paypal;
+  Object.keys(cart).forEach(id => { if (!state.products.some(p => p.id === id)) delete cart[id]; });
+  save(); renderPList(); refresh();
+  const parts = [];
+  if (added) parts.push(`${added} neu`);
+  if (changed) parts.push(`${changed} aktualisiert`);
+  if (removed) parts.push(`${removed} entfernt`);
+  return parts.length ? `Produkte zusammengeführt: ${parts.join(', ')}. Jetzt ${state.products.length} Produkte.` : `Nichts Neues, die Produkte waren schon gleich (${state.products.length} Produkte).`;
+}
+function productPackage() {
+  return JSON.stringify({ type: 'weihnachtskasse-produkte', v: 1, exported: Date.now(), products: state.products, deleted: state.deleted || [], settings: { paypal: (state.settings && state.settings.paypal) || '' } });
+}
+$('bShare').addEventListener('click', async () => {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const fname = `Kasse-Produkte-${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  const file = new File([productPackage()], fname, { type: 'application/json' });
   try {
-    const s = JSON.parse($('bIn').value);
-    if (!Array.isArray(s.products)) throw 0;
-    const b = $('bLoad');
-    if (!b.dataset.armed) {
-      b.dataset.armed = '1'; b.textContent = `${s.products.length} Produkte übernehmen? Nochmal tippen`;
-      setTimeout(() => { delete b.dataset.armed; b.textContent = 'Produkte übernehmen'; }, 4000);
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Kasse: Produkte' });
+      $('bMsg').textContent = `Geteilt: ${state.products.length} Produkte.`;
       return;
     }
-    delete b.dataset.armed; b.textContent = 'Produkte übernehmen';
-    // Only products are taken over. Sales stay untouched; the PayPal name is copied only if this device has none.
-    state.products = s.products;
-    state.settings = state.settings || {};
-    if (!state.settings.paypal && s.settings && s.settings.paypal) state.settings.paypal = s.settings.paypal;
-    cart = {};
-    save(); renderPList(); refresh(); $('bIn').value = ''; toast('Produkte übernommen, Verkäufe sind geblieben');
-  } catch (e) { toast('Der Text passt nicht. Bitte den ganzen gesicherten Text einfügen.'); }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+  }
+  // Fallback: save as file (desktop browsers, older phones).
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $('bMsg').textContent = `Datei „${fname}“ gespeichert. Schick sie jetzt z. B. per WhatsApp oder E-Mail. Falls nichts passiert ist: oben „Text kopieren“ nutzen.`;
+});
+$('bFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try { const msg = mergeProducts(JSON.parse(fr.result)); $('bMsg').textContent = msg; toast('Produkte geladen'); }
+    catch (err) { $('bMsg').textContent = 'Diese Datei passt nicht. Bitte eine Datei nehmen, die mit „Produkte teilen“ erstellt wurde.'; }
+    e.target.value = '';
+  };
+  fr.readAsText(f);
+});
+$('bLoad').addEventListener('click', () => {
+  try { const msg = mergeProducts(JSON.parse($('bIn').value)); $('bIn').value = ''; $('bMsg').textContent = msg; toast('Produkte übernommen'); }
+  catch (e) { toast('Der Text passt nicht. Bitte den ganzen gesicherten Text einfügen.'); }
 });
 
 /* Keep the screen on while the till is open */
