@@ -300,13 +300,13 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 9</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 10</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
       <button role="tab" data-tab="sync" aria-selected="false">Abgleich</button>
       <button role="tab" data-tab="paypal" aria-selected="false">PayPal</button>
-      <button role="tab" data-tab="backup" aria-selected="false">Sichern</button>
+      <button role="tab" data-tab="backup" aria-selected="false">Ohne Internet</button>
     </div>
     <div id="tab-products">
       <div class="plist" id="plist"></div>
@@ -414,7 +414,8 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       </div>
     </div>
     <div id="tab-backup" hidden>
-      <h4 style="font-family:var(--display);font-weight:600;font-size:1.2rem;margin:0 0 8px">Produkte zwischen Geräten teilen</h4>
+      <p class="hint">Normalerweise erledigt das der Abgleich automatisch. Diese Knöpfe sind für den Notfall, wenn ein Gerät kein Internet bekommt.</p>
+      <h4 style="font-family:var(--display);font-weight:600;font-size:1.2rem;margin:12px 0 8px">Produkte per Datei teilen</h4>
       <ol class="hint" style="margin:0 0 12px;padding-left:1.3em">
         <li>Jeder legt auf seinem Gerät Produkte an.</li>
         <li>Alle tippen auf „Produkte teilen“ und schicken die Datei an eine Person, z. B. per WhatsApp oder AirDrop.</li>
@@ -429,13 +430,6 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       <p class="hint" style="margin-top:14px">Ohne Internet: Mit „Verkäufe teilen“ schickt jedes Gerät seine Verkäufe als Datei an eine Person. Die lädt sie mit „Datei laden“. Danach zeigt ihre Auswertung unter „Alle Geräte“ alles zusammen.</p>
       <div class="row-btns"><button class="primary" id="bShareSales">Verkäufe teilen</button></div>
       <p class="hint" id="bMsg"></p>
-      <h4 style="font-family:var(--display);font-weight:600;font-size:1.2rem;margin:22px 0 8px">Sicherung als Text</h4>
-      <p class="hint">Enthält Produkte und Einnahmen. Mit Fotos ist der Text sehr lang. Für Messenger besser „Produkte teilen“ nehmen.</p>
-      <textarea id="bText" readonly></textarea>
-      <div class="row-btns" style="margin:8px 0 18px"><button class="primary" id="bCopy">Text kopieren</button></div>
-      <label class="hint" for="bIn">Text von einem anderen Gerät einfügen (Produkte werden zusammengeführt wie bei „Datei laden“):</label>
-      <textarea id="bIn" placeholder="Gesicherten Text einfügen …"></textarea>
-      <div class="row-btns" style="margin-top:8px"><button class="primary" id="bLoad">Produkte übernehmen</button></div>
     </div>
   </div>
 </div>
@@ -670,7 +664,7 @@ function showTab(name) {
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   ['products', 'sales', 'sync', 'paypal', 'backup'].forEach(n => $('tab-' + n).hidden = n !== name);
   if (name === 'sales') renderSales();
-  if (name === 'backup') { $('bText').value = JSON.stringify(state); $('bMsg').textContent = ''; }
+  if (name === 'backup') $('bMsg').textContent = '';
   if (name === 'sync') renderSync();
   if (name === 'paypal') { $('ppName').value = ppName(); $('ppMsg').textContent = ''; renderPpTest(); }
 }
@@ -865,11 +859,7 @@ $('sReset').addEventListener('click', () => $('sConfirm').hidden = false);
 $('sResetNo').addEventListener('click', () => $('sConfirm').hidden = true);
 $('sResetYes').addEventListener('click', () => { state.sales.filter(x => isMine(x) && !x.deleted).forEach(x => setDeleted(x.sid, true)); save(); renderSales(); syncSoon(); toast('Verkäufe dieses Geräts storniert'); });
 
-$('bCopy').addEventListener('click', () => {
-  const t = $('bText');
-  navigator.clipboard?.writeText(t.value).then(() => toast('Kopiert'), () => { t.focus(); t.select(); toast('Bitte den markierten Text kopieren'); })
-    ?? (t.focus(), t.select());
-});
+
 /* ---------- Sharing products between devices ---------- */
 // Same product = same id, or same name and maker (when two people typed it separately).
 function productKey(p) { return (p.name || '').trim().toLowerCase() + '|' + (p.maker || '').trim().toLowerCase(); }
@@ -972,10 +962,7 @@ $('bFile').addEventListener('change', e => {
   };
   fr.readAsText(f);
 });
-$('bLoad').addEventListener('click', () => {
-  try { const msg = mergeProducts(JSON.parse($('bIn').value)); $('bIn').value = ''; $('bMsg').textContent = msg; toast('Produkte übernommen'); }
-  catch (e) { toast('Der Text passt nicht. Bitte den ganzen gesicherten Text einfügen.'); }
-});
+
 
 /* ---------- Automatic product sync (Supabase) ---------- */
 const SYNC_URL = 'https://rmcrjsrrluxqzhezgyhx.supabase.co';   // z. B. https://xxxx.supabase.co
