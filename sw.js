@@ -1,6 +1,6 @@
 // Offline cache for the Weihnachtsmarkt-Kasse.
 // Bump VERSION whenever index.html changes so tablets pick up the new version.
-const VERSION = 'kasse-v5';
+const VERSION = 'kasse-v6';
 const FILES = ['./', './index.html', './qrcode.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   // App page: try network briefly (to get updates), fall back to cache when offline.
   if (req.mode === 'navigate') {
     e.respondWith(
-      Promise.race([fetch(req), new Promise((_, rej) => setTimeout(rej, 2500))])
+      Promise.race([fetch(req, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(rej, 4000))])
         .then(res => { caches.open(VERSION).then(c => c.put('./index.html', res.clone())); return res; })
         .catch(() => caches.match('./index.html'))
     );
