@@ -300,7 +300,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 8</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 9</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
@@ -338,7 +338,9 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
       </form>
     </div>
     <div id="tab-sales" class="report" hidden>
+      <div class="day-chips" id="sScope"></div>
       <div class="day-chips" id="sDays"></div>
+      <p class="hint" id="sSyncNote"></p>
       <div class="stats">
         <div class="fig"><div class="label">Eingenommen</div><div class="val num" id="sTotal"></div></div>
         <div class="fig"><div class="label">davon Bar</div><div class="val num" id="sBar"></div></div>
@@ -346,28 +348,40 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
         <div class="fig"><div class="label">Verkäufe</div><div class="val num" id="sCount"></div></div>
         <div class="fig"><div class="label">Stück</div><div class="val num" id="sItems"></div></div>
       </div>
+      <div id="sDevWrap" hidden>
+        <h4>Nach Gerät</h4>
+        <p class="hint">So viel Bargeld sollte in der Kasse des jeweiligen Geräts liegen.</p>
+        <div class="table-wrap"><table class="stat-table" id="sDev"></table></div>
+      </div>
       <h4>Nach Hersteller</h4>
       <div class="table-wrap"><table class="stat-table" id="sMaker"></table></div>
       <h4>Nach Kategorie</h4>
       <div class="table-wrap"><table class="stat-table" id="sCat"></table></div>
       <h4>Einzelne Verkäufe</h4>
-      <p class="hint">Falls ein Kind sich vertippt hat, kannst du den Verkauf hier stornieren.</p>
+      <p class="hint">Falls ein Kind sich vertippt hat, kannst du den Verkauf hier stornieren. Stornierte Verkäufe bleiben gespeichert und lassen sich zurückholen.</p>
+      <label class="hint" style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="checkbox" id="sShowStorno"> Stornierte anzeigen</label>
       <div id="sList"></div>
       <div class="row-btns" style="margin-top:18px">
         <button class="primary" id="sCopy">Auswertung als Text kopieren</button>
-        <button class="ghost danger" id="sReset">Alle Einnahmen löschen</button>
+        <button class="ghost danger" id="sReset">Alle Verkäufe dieses Geräts stornieren</button>
       </div>
       <textarea id="sText" readonly hidden style="margin-top:10px"></textarea>
       <div class="confirm-bar" id="sConfirm" hidden>
-        <span>Alle Einnahmen löschen?</span>
-        <button class="ghost danger" id="sResetYes">Ja, löschen</button>
+        <span>Alle Verkäufe dieses Geräts stornieren? Sie zählen dann nicht mehr, bleiben aber gespeichert.</span>
+        <button class="ghost danger" id="sResetYes">Ja, stornieren</button>
         <button class="ghost" id="sResetNo">Nein</button>
       </div>
     </div>
     <div id="tab-sync" hidden>
+      <form class="fields" id="devForm" style="margin-bottom:18px">
+        <label for="devName">Name dieses Geräts</label>
+        <input type="text" id="devName" maxlength="30" placeholder="z. B. Tablet Kinder" autocomplete="off">
+        <p class="hint">Damit ihr in der Auswertung seht, welche Kasse was verkauft hat.</p>
+        <div class="row-btns"><button type="submit" class="primary">Namen speichern</button></div>
+      </form>
       <p class="hint" id="syncOff" hidden>Der automatische Abgleich ist in dieser Version noch nicht eingerichtet.</p>
       <div id="syncOn">
-        <p class="hint">Gebt auf allen Geräten denselben Markt-Code ein. Dann gleichen sich neue, geänderte und gelöschte Produkte automatisch ab, sobald ein Gerät Internet hat. Verkäufe und Einnahmen werden nicht übertragen. Ohne Internet läuft die Kasse normal weiter.</p>
+        <p class="hint">Gebt auf allen Geräten denselben Markt-Code ein. Dann gleichen sich Produkte automatisch ab, und alle Verkäufe werden zusätzlich hochgeladen, sobald ein Gerät Internet hat. Jeder Verkauf bleibt immer auch auf dem Gerät gespeichert. Ohne Internet läuft die Kasse normal weiter.</p>
         <form class="fields" id="syncForm">
           <label for="syncCode">Markt-Code</label>
           <input type="text" id="syncCode" placeholder="z. B. WM-7K3P-Q9XA-4MRT" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.06em">
@@ -412,6 +426,8 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
         <button class="primary" id="bShare">Produkte teilen</button>
         <label class="file-btn" style="background:var(--bg)">Datei laden<input type="file" id="bFile"></label>
       </div>
+      <p class="hint" style="margin-top:14px">Ohne Internet: Mit „Verkäufe teilen“ schickt jedes Gerät seine Verkäufe als Datei an eine Person. Die lädt sie mit „Datei laden“. Danach zeigt ihre Auswertung unter „Alle Geräte“ alles zusammen.</p>
+      <div class="row-btns"><button class="primary" id="bShareSales">Verkäufe teilen</button></div>
       <p class="hint" id="bMsg"></p>
       <h4 style="font-family:var(--display);font-weight:600;font-size:1.2rem;margin:22px 0 8px">Sicherung als Text</h4>
       <p class="hint">Enthält Produkte und Einnahmen. Mit Fotos ist der Text sehr lang. Für Messenger besser „Produkte teilen“ nehmen.</p>
@@ -456,6 +472,16 @@ let dayFilter = 'Alle Tage';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 let state = load();
+// Every device gets its own id; every sale gets a unique id so sales from several devices can be combined.
+(function migrate() {
+  state.settings = state.settings || {};
+  if (!state.settings.deviceId) state.settings.deviceId = uid() + uid();
+  if (!state.settings.deviceName) state.settings.deviceName = 'Gerät ' + state.settings.deviceId.slice(0, 4).toUpperCase();
+  state.sales.forEach(x => {
+    if (!x.sid) { x.sid = 'sale:' + state.settings.deviceId + ':' + x.t; x.device = state.settings.deviceId; x.deviceName = state.settings.deviceName; }
+    if (!x.updated) x.updated = x.t;
+  });
+})();
 let cart = {};          // id -> qty
 let given = [];         // cents tendered
 let editingId = null;
@@ -598,8 +624,10 @@ $('exactBtn').addEventListener('click', () => { given = [cartTotal()]; renderPay
 $('resetGiven').addEventListener('click', () => { given = []; renderPay(); });
 function finishSale(method) {
   const items = Object.entries(cart).map(([id, q]) => { const p = state.products.find(x => x.id === id); return p && { id, name: p.name, qty: q, price: p.price, maker: p.maker || '', cat: p.cat || '' }; }).filter(Boolean);
-  state.sales.push({ t: Date.now(), items, total: cartTotal(), method });
-  save();
+  const now = Date.now(), dev = state.settings;
+  const sale = { sid: 'sale:' + dev.deviceId + ':' + now + ':' + uid().slice(0, 4), t: now, updated: now, items, total: cartTotal(), method, device: dev.deviceId, deviceName: dev.deviceName };
+  state.sales.push(sale); markDirty(sale.sid);
+  save(); syncSoon();
   cart = {}; given = [];
   $('payOverlay').hidden = true; refresh();
   toast(method === 'paypal' ? 'Danke! PayPal-Verkauf gespeichert.' : 'Danke! Verkauf gespeichert.');
@@ -730,8 +758,22 @@ function itemInfo(it) {
   const p = state.products.find(x => x.id === it.id);
   return { maker: it.maker || (p && p.maker) || NONE, cat: it.cat || (p && p.cat) || NONE };
 }
+let scope = 'alle', showStorno = false;
+const isMine = x => x.device === state.settings.deviceId;
+const inScope = x => x.t && (scope === 'alle' || isMine(x));
+function deviceNames() {
+  const m = {};
+  state.sales.filter(x => x.t && x.device).sort((a, b) => a.t - b.t).forEach(x => m[x.device] = x.deviceName || 'Gerät');
+  m[state.settings.deviceId] = state.settings.deviceName;
+  return m;
+}
 function buildReport() {
-  const sales = state.sales.filter(s => dayFilter === 'Alle Tage' || dayKey(s.t) === dayFilter);
+  const sales = state.sales.filter(x => !x.deleted && inScope(x)).filter(s => dayFilter === 'Alle Tage' || dayKey(s.t) === dayFilter).sort((a, b) => a.t - b.t);
+  const names = deviceNames(), devs = {};
+  sales.forEach(x => {
+    const d = devs[x.device] = devs[x.device] || { name: names[x.device] || 'Gerät', n: 0, bar: 0, pp: 0 };
+    d.n++; if (x.method === 'paypal') d.pp += x.total; else d.bar += x.total;
+  });
   const makers = {}, cats = {};
   let items = 0;
   sales.forEach(s => s.items.forEach(it => {
@@ -747,44 +789,65 @@ function buildReport() {
   const byC = o => Object.entries(o).sort((a, b) => b[1].c - a[1].c);
   const pp = sales.filter(s => s.method === 'paypal').reduce((a, x) => a + x.total, 0);
   const total = sales.reduce((a, x) => a + x.total, 0);
-  return { sales, total, pp, bar: total - pp, items, makers: byC(makers), cats: byC(cats) };
+  return { sales, total, pp, bar: total - pp, items, makers: byC(makers), cats: byC(cats), devs: Object.entries(devs).sort((a, b) => (b[1].bar + b[1].pp) - (a[1].bar + a[1].pp)) };
 }
 function renderSales() {
-  const days = [...new Set(state.sales.map(s => dayKey(s.t)))];
+  const others = state.sales.some(x => x.t && !isMine(x));
+  if (!others) scope = 'alle';
+  $('sScope').innerHTML = others ? [['alle', 'Alle Geräte'], ['hier', 'Nur dieses Gerät']].map(([k, l]) => `<button class="chip" data-scope="${k}" aria-pressed="${k === scope}">${l}</button>`).join('') : '';
+  const st = syncState(), waiting = Object.keys(st.dirty).filter(k => k.startsWith('sale:')).length;
+  $('sSyncNote').textContent = st.code && SYNC_URL
+    ? [st.last ? `Stand des Abgleichs: ${new Date(st.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr.` : 'Noch nicht abgeglichen.', waiting ? `${waiting} Verkäufe dieses Geräts warten noch auf Upload (braucht Internet).` : 'Alle Verkäufe dieses Geräts sind hochgeladen.'].join(' ')
+    : (others ? 'Enthält Verkäufe, die per Datei von anderen Geräten geladen wurden.' : 'Zeigt nur die Verkäufe dieses Geräts. Für alle Geräte: Abgleich einrichten oder „Verkäufe teilen“ nutzen.');
+  const days = [...new Set(state.sales.filter(x => !x.deleted && inScope(x)).map(s => dayKey(s.t)))];
   if (dayFilter !== 'Alle Tage' && !days.includes(dayFilter)) dayFilter = 'Alle Tage';
   $('sDays').innerHTML = days.length > 1 ? ['Alle Tage', ...days].map(d => `<button class="chip" data-day="${esc(d)}" aria-pressed="${d === dayFilter}">${esc(d)}</button>`).join('') : '';
   const r = buildReport();
   $('sTotal').textContent = euro(r.total); $('sBar').textContent = euro(r.bar); $('sPp').textContent = euro(r.pp); $('sCount').textContent = r.sales.length; $('sItems').textContent = r.items;
+  $('sDevWrap').hidden = r.devs.length < 2;
+  $('sDev').innerHTML = '<tr class="head"><td></td><td>Verkäufe</td><td>Bar</td><td>PayPal</td></tr>' + r.devs.map(([id, d]) => `<tr><td>${esc(d.name)}${id === state.settings.deviceId ? ' (dieses)' : ''}</td><td>${d.n}</td><td>${euro(d.bar)}</td><td>${euro(d.pp)}</td></tr>`).join('');
   const head = '<tr class="head"><td></td><td>Stück</td><td>Betrag</td></tr>';
   $('sMaker').innerHTML = r.makers.length ? head + r.makers.map(([n, v]) =>
     `<tr class="group"><td>${esc(n)}</td><td>${v.q}</td><td>${euro(v.c)}</td></tr>` +
     byCSorted(v.products).map(([pn, pv]) => `<tr class="sub"><td>${esc(pn)}</td><td>${pv.q}</td><td>${euro(pv.c)}</td></tr>`).join('')
   ).join('') : '<tr><td class="hint">Noch nichts verkauft.</td></tr>';
   $('sCat').innerHTML = r.cats.length ? head + r.cats.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v.q}</td><td>${euro(v.c)}</td></tr>`).join('') : '<tr><td class="hint">Noch nichts verkauft.</td></tr>';
-  $('sList').innerHTML = r.sales.slice().reverse().map(s => `
-    <div class="sale-row">
+  const names = deviceNames(), multi = r.devs.length > 1 || (scope === 'alle' && others);
+  const listed = state.sales.filter(x => inScope(x) && (showStorno || !x.deleted) && (dayFilter === 'Alle Tage' || dayKey(x.t) === dayFilter)).sort((a, b) => b.t - a.t);
+  $('sList').innerHTML = listed.map(s => `
+    <div class="sale-row"${s.deleted ? ' style="opacity:.55;text-decoration:line-through"' : ''}>
       <span class="st">${timeOf(s.t)}</span>
-      <span class="si">${s.items.map(it => `${it.qty} × ${esc(it.name)}`).join(', ')}</span>
+      <span class="si">${multi ? `<small style="display:block;color:var(--muted);font-weight:800">${esc(names[s.device] || 'Gerät')}</small>` : ''}${(s.items || []).map(it => `${it.qty} × ${esc(it.name)}`).join(', ')}</span>
       <span class="sv">${euro(s.total)}${s.method === 'paypal' ? '<span class="tag">PayPal</span>' : ''}</span>
-      <button data-storno="${s.t}">Stornieren</button>
+      ${s.deleted ? `<button data-restore="${esc(s.sid)}" style="color:var(--pine);text-decoration:none">Zurückholen</button>` : `<button data-storno="${esc(s.sid)}">Stornieren</button>`}
     </div>`).join('') || '<p class="hint">Noch keine Verkäufe.</p>';
   $('sConfirm').hidden = true; $('sText').hidden = true;
 }
 const byCSorted = o => Object.entries(o).sort((a, b) => b[1].c - a[1].c);
 $('sDays').addEventListener('click', e => { const d = e.target.closest('[data-day]'); if (d) { dayFilter = d.dataset.day; renderSales(); } });
+$('sScope').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b) { scope = b.dataset.scope; renderSales(); } });
+$('sShowStorno').addEventListener('change', e => { showStorno = e.target.checked; renderSales(); });
+function setDeleted(sid, del) {
+  const x = state.sales.find(y => y.sid === sid); if (!x) return;
+  x.deleted = del; x.updated = Date.now(); markDirty(sid);
+}
 $('sList').addEventListener('click', e => {
+  const rb = e.target.closest('[data-restore]');
+  if (rb) { setDeleted(rb.dataset.restore, false); save(); renderSales(); syncSoon(); toast('Verkauf zurückgeholt'); return; }
   const b = e.target.closest('[data-storno]'); if (!b) return;
   if (!b.dataset.armed) {
     b.dataset.armed = '1'; b.textContent = 'Wirklich?';
     setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Stornieren'; } }, 3000);
     return;
   }
-  state.sales = state.sales.filter(s => String(s.t) !== b.dataset.storno);
-  save(); renderSales(); toast('Verkauf storniert');
+  setDeleted(b.dataset.storno, true);
+  save(); renderSales(); syncSoon(); toast('Verkauf storniert');
 });
 function reportText() {
   const r = buildReport();
-  const L = [`Weihnachtsmarkt – Auswertung (${dayFilter})`, `Gesamt: ${euro(r.total)} · ${r.sales.length} Verkäufe · ${r.items} Stück`, `davon Bar: ${euro(r.bar)} · davon PayPal: ${euro(r.pp)}`, '', 'NACH HERSTELLER'];
+  const L = [`Weihnachtsmarkt – Auswertung (${dayFilter}, ${scope === 'alle' ? 'alle Geräte' : 'nur ' + state.settings.deviceName})`, `Gesamt: ${euro(r.total)} · ${r.sales.length} Verkäufe · ${r.items} Stück`, `davon Bar: ${euro(r.bar)} · davon PayPal: ${euro(r.pp)}`, ''];
+  if (r.devs.length > 1) { L.push('NACH GERÄT'); r.devs.forEach(([, d]) => L.push(`${d.name}: ${d.n} Verkäufe · Bar ${euro(d.bar)} · PayPal ${euro(d.pp)}`)); L.push(''); }
+  L.push('NACH HERSTELLER');
   r.makers.forEach(([n, v]) => {
     L.push(`${n}: ${euro(v.c)} (${v.q} Stück)`);
     byCSorted(v.products).forEach(([pn, pv]) => L.push(`   ${pn}: ${pv.q} × ${euro(pv.price)} = ${euro(pv.c)}`));
@@ -800,7 +863,7 @@ $('sCopy').addEventListener('click', () => {
 });
 $('sReset').addEventListener('click', () => $('sConfirm').hidden = false);
 $('sResetNo').addEventListener('click', () => $('sConfirm').hidden = true);
-$('sResetYes').addEventListener('click', () => { state.sales = []; save(); renderSales(); toast('Einnahmen auf null gesetzt'); });
+$('sResetYes').addEventListener('click', () => { state.sales.filter(x => isMine(x) && !x.deleted).forEach(x => setDeleted(x.sid, true)); save(); renderSales(); syncSoon(); toast('Verkäufe dieses Geräts storniert'); });
 
 $('bCopy').addEventListener('click', () => {
   const t = $('bText');
@@ -872,11 +935,38 @@ $('bShare').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   $('bMsg').textContent = `Datei „${fname}“ gespeichert. Schick sie jetzt z. B. per WhatsApp oder E-Mail. Falls nichts passiert ist: oben „Text kopieren“ nutzen.`;
 });
+async function shareFile(json, fname, title) {
+  const file = new File([json], fname, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title }); return 'shared'; }
+  } catch (e) { if (e && e.name === 'AbortError') return 'aborted'; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return 'saved';
+}
+$('bShareSales').addEventListener('click', async () => {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const safe = state.settings.deviceName.replace(/[^A-Za-z0-9ÄÖÜäöüß-]+/g, '-');
+  const fname = `Kasse-Verkaeufe-${safe}-${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  const own = state.sales.filter(x => x.t);
+  const r = await shareFile(JSON.stringify({ type: 'weihnachtskasse-verkaeufe', v: 1, exported: Date.now(), device: state.settings.deviceName, sales: own }), fname, 'Kasse: Verkäufe');
+  if (r === 'shared') $('bMsg').textContent = `Geteilt: ${own.length} Verkäufe.`;
+  if (r === 'saved') $('bMsg').textContent = `Datei „${fname}“ gespeichert. Schick sie jetzt an die Person, die alles zusammenrechnet.`;
+});
 $('bFile').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
   const fr = new FileReader();
   fr.onload = () => {
-    try { const msg = mergeProducts(JSON.parse(fr.result)); $('bMsg').textContent = msg; toast('Produkte geladen'); }
+    try {
+      const data = JSON.parse(fr.result);
+      if (data && data.type === 'weihnachtskasse-verkaeufe') {
+        const r = mergeSaleList(data.sales); save(); syncSoon();
+        $('bMsg').textContent = `Verkäufe von „${data.device || 'anderem Gerät'}“ geladen: ${r.added} neu, ${r.changed} aktualisiert. In der Auswertung unter „Alle Geräte“.`;
+        toast('Verkäufe geladen');
+      } else { const msg = mergeProducts(data); $('bMsg').textContent = msg; toast('Produkte geladen'); }
+    }
     catch (err) { $('bMsg').textContent = 'Diese Datei passt nicht. Bitte eine Datei nehmen, die mit „Produkte teilen“ erstellt wurde.'; }
     e.target.value = '';
   };
@@ -897,6 +987,10 @@ function syncSoon() { clearTimeout(syncTimer); syncTimer = setTimeout(() => sync
 function buildChanges() {
   const st = syncState();
   return Object.keys(st.dirty).map(id => {
+    if (id.startsWith('sale:')) {
+      const x = state.sales.find(y => y.sid === id);
+      return x ? { id, updated: x.updated || x.t, deleted: !!x.deleted, data: x } : null;
+    }
     const p = state.products.find(x => x.id === id);
     if (p) return { id, updated: p.updated || 0, data: p };
     const tombs = (state.deleted || []).filter(d => d.id === id);
@@ -950,6 +1044,33 @@ function applyRows(rows) {
   if (changed) Object.keys(cart).forEach(id => { if (!state.products.some(p => p.id === id)) delete cart[id]; });
   return changed;
 }
+function mergeSaleList(list) {
+  let added = 0, changed = 0;
+  (list || []).forEach(x => {
+    if (!x || !x.sid) return;
+    const loc = state.sales.find(y => y.sid === x.sid);
+    if (!loc) { state.sales.push({ ...x }); markDirty(x.sid); added++; }
+    else if ((x.updated || 0) > (loc.updated || 0)) { Object.assign(loc, x); markDirty(x.sid); changed++; }
+  });
+  return { added, changed };
+}
+function applySaleRows(rows) {
+  let changed = false;
+  rows.forEach(r => {
+    const loc = state.sales.find(x => x.sid === r.id);
+    if (loc) {
+      if (r.updated > (loc.updated || 0)) {
+        if (r.deleted) { loc.deleted = true; loc.updated = r.updated; }
+        else Object.assign(loc, r.data, { sid: r.id, updated: r.updated, deleted: false });
+        changed = true;
+      }
+    } else {
+      state.sales.push(r.deleted ? { sid: r.id, t: 0, updated: r.updated, deleted: true, items: [], total: 0 } : { ...r.data, sid: r.id, updated: r.updated });
+      changed = true;
+    }
+  });
+  return changed;
+}
 async function syncNow(manual) {
   const st = syncState();
   if (!SYNC_URL || !SYNC_KEY || !st.code || syncing) return;
@@ -969,7 +1090,10 @@ async function syncNow(manual) {
       const now = buildChanges().find(c => c.id === id);
       if (!now || now.updated === sent[id]) delete st.dirty[id];
     });
-    const changed = applyRows(res.rows || []);
+    const rows = res.rows || [];
+    const salesChanged = applySaleRows(rows.filter(r => r.id.startsWith('sale:')));
+    const changed = applyRows(rows.filter(r => !r.id.startsWith('sale:')));
+    if (salesChanged && !$('tab-sales').hidden && !$('adminOverlay').hidden) renderSales();
     st.since = res.now; st.last = Date.now(); syncErr = '';
     save();
     if (changed) { refresh(); if (!$('adminOverlay').hidden && !document.querySelector('#plist [data-armed]')) renderPList(); }
@@ -982,12 +1106,13 @@ async function syncNow(manual) {
 }
 function renderSyncStatus() {
   const el = $('syncStatus'); if (!el) return;
-  const st = syncState(), open = Object.keys(st.dirty).length;
+  const st = syncState(), keys = Object.keys(st.dirty), openSales = keys.filter(k => k.startsWith('sale:')).length, open = keys.length - openSales;
   if (syncing) { el.textContent = 'Gleiche ab …'; return; }
   const last = st.last ? `Zuletzt abgeglichen um ${new Date(st.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.` : 'Noch nicht abgeglichen.';
-  el.textContent = [last, `${state.products.length} Produkte auf diesem Gerät.`, open ? `${open} Änderung(en) warten auf Upload.` : '', syncErr].filter(Boolean).join(' ');
+  el.textContent = [last, `${state.products.length} Produkte auf diesem Gerät.`, open ? `${open} Produkt-Änderung(en) warten auf Upload.` : '', openSales ? `${openSales} Verkäufe warten auf Upload.` : 'Alle Verkäufe dieses Geräts sind hochgeladen.', syncErr].filter(Boolean).join(' ');
 }
 function renderSync() {
+  $('devName').value = state.settings.deviceName;
   const ready = !!(SYNC_URL && SYNC_KEY);
   $('syncOff').hidden = ready; $('syncOn').hidden = !ready;
   const st = syncState();
@@ -1008,9 +1133,15 @@ $('syncForm').addEventListener('submit', e => {
   st.code = code; st.since = null; st.last = 0;
   state.products.forEach(p => markDirty(p.id));
   (state.deleted || []).forEach(d => markDirty(d.id));
+  state.sales.forEach(x => markDirty(x.sid));
   save(); renderSync(); syncNow(true);
 });
 $('syncNow').addEventListener('click', () => syncNow(true));
+$('devForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('devName').value.trim(); if (!v) { toast('Bitte einen Namen eingeben.'); return; }
+  state.settings.deviceName = v; save(); toast('Gerätename gespeichert');
+});
 $('syncOffBtn').addEventListener('click', () => {
   const b = $('syncOffBtn');
   if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Wirklich trennen?'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Trennen'; }, 3000); return; }

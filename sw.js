@@ -1,6 +1,6 @@
 // Offline cache for the Weihnachtsmarkt-Kasse.
 // Bump VERSION whenever index.html changes so tablets pick up the new version.
-const VERSION = 'kasse-v8';
+const VERSION = 'kasse-v9';
 const FILES = ['./', './index.html', './qrcode.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
