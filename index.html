@@ -319,7 +319,7 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 11</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 12</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
@@ -488,7 +488,7 @@ let dayFilter = 'Alle Tage';
 const uid = () => Math.random().toString(36).slice(2, 10);
 let state = load();
 // Every device gets its own id; every sale gets a unique id so sales from several devices can be combined.
-(function migrate() {
+function migrate() {
   state.settings = state.settings || {};
   if (!state.settings.deviceId) state.settings.deviceId = uid() + uid();
   if (!state.settings.deviceName) state.settings.deviceName = 'Gerät ' + state.settings.deviceId.slice(0, 4).toUpperCase();
@@ -496,22 +496,69 @@ let state = load();
     if (!x.sid) { x.sid = 'sale:' + state.settings.deviceId + ':' + x.t; x.device = state.settings.deviceId; x.deviceName = state.settings.deviceName; }
     if (!x.updated) x.updated = x.t;
   });
-})();
+}
+migrate();
 let cart = {};          // id -> qty
 let given = [];         // cents tendered
 let editingId = null;
 let draftImg = null;
 
+// Keep every part of the saved state (also the sync code and the list of not-yet-uploaded changes).
+function normalize(s) {
+  return { ...s, products: s.products, sales: s.sales || [], settings: s.settings || {}, deleted: s.deleted || [] };
+}
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const s = JSON.parse(raw); if (Array.isArray(s.products)) return { products: s.products, sales: s.sales || [], settings: s.settings || {}, deleted: s.deleted || [] }; }
+    if (raw) { const s = JSON.parse(raw); if (Array.isArray(s.products)) return normalize(s); }
   } catch (e) {}
   return { products: EXAMPLES.map((p, i) => ({ id: uid(), ...p, tint: TINTS[i % TINTS.length], img: null })), sales: [], settings: {}, deleted: [] };
 }
+
+/* Storage: IndexedDB (room for hundreds of MB). localStorage (about 5 MB) only if IndexedDB is unavailable. */
+let db = null, saveQueued = false, saveFailedShown = false;
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('weihnachtskasse', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('state');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function idbReq(mode, fn) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('state', mode), req = fn(tx.objectStore('state'));
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = tx.onabort = () => reject(tx.error || req.error);
+  });
+}
+function saveFailed() {
+  if (saveFailedShown) return; saveFailedShown = true;
+  toast('Speichern hat nicht geklappt. Bitte einem Erwachsenen Bescheid sagen.');
+  setTimeout(() => saveFailedShown = false, 5000);
+}
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
-  catch (e) { toast('Speichern hat nicht geklappt. Speicher voll? Bitte kleinere Fotos nehmen.'); return false; }
+  if (!db) {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch (e) { saveFailed(); return false; }
+  }
+  // Several changes in one moment are written together.
+  if (!saveQueued) {
+    saveQueued = true;
+    Promise.resolve().then(() => {
+      saveQueued = false;
+      idbReq('readwrite', st => st.put(state, 'main')).catch(saveFailed);
+    });
+  }
+  return true;
+}
+async function boot() {
+  try {
+    db = await idbOpen();
+    const stored = await idbReq('readonly', st => st.get('main'));
+    if (stored && Array.isArray(stored.products)) { state = normalize(stored); migrate(); }
+    else await idbReq('readwrite', st => st.put(state, 'main'));   // first start: take over what was in localStorage
+  } catch (e) { db = null; }
 }
 
 const euro = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
@@ -765,11 +812,11 @@ function handleFile(file) {
     const img = new Image();
     img.onload = () => {
       // Keep the whole photo (no cropping), scaled down to at most 400 px.
-      const S = 400, k = Math.min(1, S / Math.max(img.width, img.height));
+      const S = 340, k = Math.min(1, S / Math.max(img.width, img.height));
       const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       const g2 = c.getContext('2d'); g2.fillStyle = '#ffffff'; g2.fillRect(0, 0, c.width, c.height);
       g2.drawImage(img, 0, 0, c.width, c.height);
-      draftImg = c.toDataURL('image/jpeg', 0.72);
+      draftImg = c.toDataURL('image/jpeg', 0.7);
       setPhotoPreview({ img: draftImg });
     };
     img.onerror = () => $('pMsg').textContent = 'Das Bild konnte nicht gelesen werden. Bitte ein JPG- oder PNG-Foto nehmen.';
@@ -1212,7 +1259,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 try { navigator.storage?.persist?.(); } catch (e) {}
 
-refresh();
-syncNow();
+boot().then(() => { refresh(); syncNow(); });
 })();
 </script>
