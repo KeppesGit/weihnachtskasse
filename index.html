@@ -300,10 +300,11 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
 
 <div class="overlay" id="adminOverlay" hidden>
   <div class="sheet">
-    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 6</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
+    <div class="sheet-head"><h3>Einstellungen <small style="font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:700">Version 7</small></h3><button class="ghost" id="adminClose">Zurück zur Kasse</button></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="products" aria-selected="true">Produkte</button>
       <button role="tab" data-tab="sales" aria-selected="false">Auswertung</button>
+      <button role="tab" data-tab="sync" aria-selected="false">Abgleich</button>
       <button role="tab" data-tab="paypal" aria-selected="false">PayPal</button>
       <button role="tab" data-tab="backup" aria-selected="false">Sichern</button>
     </div>
@@ -361,6 +362,28 @@ textarea { min-height: 120px; font-size: .85rem; font-family: ui-monospace, mono
         <span>Alle Einnahmen löschen?</span>
         <button class="ghost danger" id="sResetYes">Ja, löschen</button>
         <button class="ghost" id="sResetNo">Nein</button>
+      </div>
+    </div>
+    <div id="tab-sync" hidden>
+      <p class="hint" id="syncOff" hidden>Der automatische Abgleich ist in dieser Version noch nicht eingerichtet.</p>
+      <div id="syncOn">
+        <p class="hint">Gebt auf allen Geräten denselben Markt-Code ein. Dann gleichen sich neue, geänderte und gelöschte Produkte automatisch ab, sobald ein Gerät Internet hat. Verkäufe und Einnahmen werden nicht übertragen. Ohne Internet läuft die Kasse normal weiter.</p>
+        <form class="fields" id="syncForm">
+          <label for="syncCode">Markt-Code</label>
+          <input type="text" id="syncCode" placeholder="z. B. WM-7K3P-Q9XA-4MRT" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-family:ui-monospace,monospace;letter-spacing:.06em">
+          <div class="row-btns">
+            <button type="submit" class="primary" id="syncConnect">Verbinden</button>
+            <button type="button" class="ghost" id="syncNew">Neuen Code erstellen</button>
+          </div>
+        </form>
+        <div id="syncBox" hidden style="margin-top:6px">
+          <div class="fig" style="margin-bottom:10px"><div class="label">Verbunden mit Markt-Code</div><div class="val" id="syncShow" style="font-size:1.6rem;font-family:ui-monospace,monospace;letter-spacing:.04em;overflow-wrap:anywhere"></div></div>
+          <p class="hint" id="syncStatus"></p>
+          <div class="row-btns">
+            <button type="button" class="primary" id="syncNow">Jetzt abgleichen</button>
+            <button type="button" class="ghost danger" id="syncOffBtn">Trennen</button>
+          </div>
+        </div>
       </div>
     </div>
     <div id="tab-paypal" hidden>
@@ -617,9 +640,10 @@ function openAdmin() { showTab('products'); resetForm(); renderPList(); $('admin
 $('adminClose').addEventListener('click', () => { $('adminOverlay').hidden = true; refresh(); });
 function showTab(name) {
   document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
-  ['products', 'sales', 'paypal', 'backup'].forEach(n => $('tab-' + n).hidden = n !== name);
+  ['products', 'sales', 'sync', 'paypal', 'backup'].forEach(n => $('tab-' + n).hidden = n !== name);
   if (name === 'sales') renderSales();
   if (name === 'backup') { $('bText').value = JSON.stringify(state); $('bMsg').textContent = ''; }
+  if (name === 'sync') renderSync();
   if (name === 'paypal') { $('ppName').value = ppName(); $('ppMsg').textContent = ''; renderPpTest(); }
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
@@ -651,7 +675,7 @@ $('plist').addEventListener('click', e => {
     $('pMaker').value = p.maker || ''; $('pCat').value = p.cat || '';
     setPhotoPreview(p); $('pSave').textContent = 'Änderung speichern'; $('pCancel').hidden = false; $('pName').focus(); }
   if (del) {
-    if (del.dataset.armed) { const gone = state.products.find(p => p.id === del.dataset.del); if (gone) (state.deleted = state.deleted || []).push({ id: gone.id, key: productKey(gone), t: Date.now() }); state.products = state.products.filter(p => p.id !== del.dataset.del); delete cart[del.dataset.del]; save(); renderPList(); toast('Produkt gelöscht'); }
+    if (del.dataset.armed) { const gone = state.products.find(p => p.id === del.dataset.del); if (gone) { (state.deleted = state.deleted || []).push({ id: gone.id, key: productKey(gone), t: Date.now() }); markDirty(gone.id); } state.products = state.products.filter(p => p.id !== del.dataset.del); delete cart[del.dataset.del]; save(); renderPList(); syncSoon(); toast('Produkt gelöscht'); }
     else { del.dataset.armed = '1'; del.textContent = 'Wirklich?'; setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Löschen'; } }, 3000); }
   }
 });
@@ -692,11 +716,11 @@ $('pform').addEventListener('submit', e => {
   if (price === null || price <= 0) { $('pMsg').textContent = 'Bitte den Preis als Zahl eingeben, z. B. 4,50.'; return; }
   if (editingId) {
     const p = state.products.find(x => x.id === editingId);
-    p.name = name; p.price = price; p.maker = maker; p.cat = cat; p.updated = Date.now(); if (draftImg !== p.img) { p.img = draftImg; }
+    p.name = name; p.price = price; p.maker = maker; p.cat = cat; p.updated = Date.now(); if (draftImg !== p.img) { p.img = draftImg; } markDirty(p.id);
   } else {
-    state.products.push({ id: uid(), name, price, maker, cat, img: draftImg, icon: null, tint: TINTS[state.products.length % TINTS.length], updated: Date.now() });
+    state.products.push({ id: uid(), name, price, maker, cat, img: draftImg, icon: null, tint: TINTS[state.products.length % TINTS.length], updated: Date.now() }); markDirty(state.products[state.products.length - 1].id);
   }
-  if (save()) { toast(editingId ? 'Gespeichert' : 'Produkt hinzugefügt'); resetForm(); renderPList(); }
+  if (save()) { toast(editingId ? 'Gespeichert' : 'Produkt hinzugefügt'); resetForm(); renderPList(); syncSoon(); }
 });
 
 const dayKey = t => new Date(t).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
@@ -802,14 +826,15 @@ function mergeProducts(data) {
     if (loc) {
       if ((inp.updated || 0) > (loc.updated || 0)) {
         Object.assign(loc, { name: inp.name, price: inp.price, maker: inp.maker || '', cat: inp.cat || '', img: inp.img || null, icon: inp.icon || null, tint: inp.tint || loc.tint, updated: inp.updated });
-        changed++;
+        markDirty(loc.id); changed++;
       }
     } else if (!isDeleted(inp)) {
       state.products.push({ ...inp });
-      added++;
+      markDirty(inp.id); added++;
     }
   });
   const before = state.products.length;
+  state.products.filter(p => isDeleted(p)).forEach(p => { state.deleted.push({ id: p.id, key: productKey(p), t: Date.now() }); markDirty(p.id); });
   state.products = state.products.filter(p => !isDeleted(p));
   removed = before - state.products.length;
   const seen = new Set(state.deleted.map(d => d.id + '|' + d.t));
@@ -817,7 +842,7 @@ function mergeProducts(data) {
   state.settings = state.settings || {};
   if (!state.settings.paypal && data.settings && data.settings.paypal) state.settings.paypal = data.settings.paypal;
   Object.keys(cart).forEach(id => { if (!state.products.some(p => p.id === id)) delete cart[id]; });
-  save(); renderPList(); refresh();
+  save(); renderPList(); refresh(); syncSoon();
   const parts = [];
   if (added) parts.push(`${added} neu`);
   if (changed) parts.push(`${changed} aktualisiert`);
@@ -862,6 +887,139 @@ $('bLoad').addEventListener('click', () => {
   catch (e) { toast('Der Text passt nicht. Bitte den ganzen gesicherten Text einfügen.'); }
 });
 
+/* ---------- Automatic product sync (Supabase) ---------- */
+const SYNC_URL = '';   // z. B. https://xxxx.supabase.co
+const SYNC_KEY = '';   // öffentlicher "anon"/"publishable" Schlüssel
+function syncState() { return state.sync = state.sync || { code: '', since: null, dirty: {}, last: 0 }; }
+function markDirty(id) { syncState().dirty[id] = true; }
+let syncing = false, syncTimer = null, syncErr = '';
+function syncSoon() { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 800); }
+function buildChanges() {
+  const st = syncState();
+  return Object.keys(st.dirty).map(id => {
+    const p = state.products.find(x => x.id === id);
+    if (p) return { id, updated: p.updated || 0, data: p };
+    const tombs = (state.deleted || []).filter(d => d.id === id);
+    if (tombs.length) return { id, updated: Math.max(...tombs.map(d => d.t)), deleted: true };
+    return null;
+  }).filter(Boolean);
+}
+async function rpc(code, since, changes) {
+  const headers = { 'Content-Type': 'application/json', apikey: SYNC_KEY };
+  if (SYNC_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + SYNC_KEY;
+  const res = await fetch(SYNC_URL.replace(/\/$/, '') + '/rest/v1/rpc/kasse_sync', {
+    method: 'POST', headers, body: JSON.stringify({ p_code: code, p_since: since, p_changes: changes })
+  });
+  if (!res.ok) throw new Error('Server antwortet mit ' + res.status);
+  return res.json();
+}
+function applyRows(rows) {
+  let changed = false;
+  state.deleted = state.deleted || [];
+  rows.forEach(r => {
+    const local = state.products.find(p => p.id === r.id);
+    if (r.deleted) {
+      if (local && (local.updated || 0) <= r.updated) {
+        state.products = state.products.filter(p => p !== local);
+        state.deleted.push({ id: r.id, key: null, t: r.updated });
+        changed = true;
+      }
+      return;
+    }
+    if (local) {
+      if (r.updated > (local.updated || 0)) { Object.assign(local, r.data, { id: r.id, updated: r.updated }); changed = true; }
+      return;
+    }
+    const tomb = state.deleted.filter(d => d.id === r.id).reduce((m, d) => Math.max(m, d.t), -1);
+    if (tomb >= r.updated) return;
+    state.products.push({ ...r.data, id: r.id, updated: r.updated });
+    changed = true;
+  });
+  // Same name + maker typed on two devices: keep the newer one, remove the other everywhere.
+  const byKey = {};
+  state.products.forEach(p => (byKey[productKey(p)] = byKey[productKey(p)] || []).push(p));
+  Object.values(byKey).filter(g => g.length > 1).forEach(g => {
+    g.sort((a, b) => (b.updated || 0) - (a.updated || 0) || (a.id < b.id ? -1 : 1));
+    g.slice(1).forEach(p => {
+      state.products = state.products.filter(x => x !== p);
+      // No name key here: the kept twin has the same name and must not be hit by this marker.
+      state.deleted.push({ id: p.id, key: null, t: Math.max(Date.now(), (p.updated || 0) + 1) });
+      markDirty(p.id); changed = true;
+    });
+  });
+  if (changed) Object.keys(cart).forEach(id => { if (!state.products.some(p => p.id === id)) delete cart[id]; });
+  return changed;
+}
+async function syncNow(manual) {
+  const st = syncState();
+  if (!SYNC_URL || !SYNC_KEY || !st.code || syncing) return;
+  if (!navigator.onLine && !manual) return;
+  syncing = true; renderSyncStatus();
+  try {
+    const changes = buildChanges();
+    const sent = {}; changes.forEach(c => sent[c.id] = c.updated);
+    // Upload in small batches (photos make products large).
+    const batches = [];
+    for (let i = 0; i < changes.length; i += 6) batches.push(changes.slice(i, i + 6));
+    if (!batches.length) batches.push([]);
+    for (const b of batches.slice(0, -1)) await rpc(st.code, '2999-01-01T00:00:00Z', b);
+    const res = await rpc(st.code, st.since, batches[batches.length - 1]);
+    // Only clear what was not changed again while uploading.
+    Object.keys(sent).forEach(id => {
+      const now = buildChanges().find(c => c.id === id);
+      if (!now || now.updated === sent[id]) delete st.dirty[id];
+    });
+    const changed = applyRows(res.rows || []);
+    st.since = res.now; st.last = Date.now(); syncErr = '';
+    save();
+    if (changed) { refresh(); if (!$('adminOverlay').hidden && !document.querySelector('#plist [data-armed]')) renderPList(); }
+    if (Object.keys(st.dirty).length && changed) syncSoon();
+    if (manual) toast('Abgleich fertig');
+  } catch (e) {
+    syncErr = navigator.onLine ? 'Abgleich hat nicht geklappt. Ich versuche es gleich noch einmal.' : 'Kein Internet. Der Abgleich läuft, sobald wieder Netz da ist.';
+    if (manual) toast(syncErr);
+  } finally { syncing = false; renderSyncStatus(); }
+}
+function renderSyncStatus() {
+  const el = $('syncStatus'); if (!el) return;
+  const st = syncState(), open = Object.keys(st.dirty).length;
+  if (syncing) { el.textContent = 'Gleiche ab …'; return; }
+  const last = st.last ? `Zuletzt abgeglichen um ${new Date(st.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}.` : 'Noch nicht abgeglichen.';
+  el.textContent = [last, `${state.products.length} Produkte auf diesem Gerät.`, open ? `${open} Änderung(en) warten auf Upload.` : '', syncErr].filter(Boolean).join(' ');
+}
+function renderSync() {
+  const ready = !!(SYNC_URL && SYNC_KEY);
+  $('syncOff').hidden = ready; $('syncOn').hidden = !ready;
+  const st = syncState();
+  $('syncForm').hidden = !!st.code; $('syncBox').hidden = !st.code;
+  $('syncShow').textContent = st.code;
+  renderSyncStatus();
+}
+const normCode = v => v.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
+$('syncNew').addEventListener('click', () => {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint32Array(14));
+  $('syncCode').value = normCode('WM' + Array.from(r, x => abc[x % abc.length]).join(''));
+});
+$('syncForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const code = normCode($('syncCode').value);
+  if (code.replace(/-/g, '').length < 12) { toast('Der Code ist zu kurz. Bitte den ganzen Code eingeben.'); return; }
+  const st = syncState();
+  st.code = code; st.since = null; st.last = 0;
+  state.products.forEach(p => markDirty(p.id));
+  (state.deleted || []).forEach(d => markDirty(d.id));
+  save(); renderSync(); syncNow(true);
+});
+$('syncNow').addEventListener('click', () => syncNow(true));
+$('syncOffBtn').addEventListener('click', () => {
+  const b = $('syncOffBtn');
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Wirklich trennen?'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Trennen'; }, 3000); return; }
+  const st = syncState(); st.code = ''; st.since = null; save(); renderSync();
+});
+window.addEventListener('online', () => syncNow());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+setInterval(() => syncNow(), 60000);
+
 /* Keep the screen on while the till is open */
 async function wake() { try { await navigator.wakeLock?.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
@@ -880,5 +1038,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 try { navigator.storage?.persist?.(); } catch (e) {}
 
 refresh();
+syncNow();
 })();
 </script>
